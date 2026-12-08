@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Valued Live Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root {
+  --bg: #f9f9f9; --panel: #ffffff; --line: #e6e6e6; --fg: #191919; --muted: #666666;
+  --navy: #0E1A2B; --gold: #D9A542; --grid: #ececec; --axis: #cfcfcf;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --muted-mark: #c9cdd3; --critical: #dc3c3d; --good: #0aac23;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0b; --panel: #191919; --line: #2c2c2c; --fg: #efefef; --muted: #9c9c9c;
+    --navy: #efefef; --grid: #262626; --axis: #3a3a3a;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --muted-mark: #4a4f57;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.vd { max-width: 1600px; margin: 0 auto; padding: 20px 20px 40px; display: flex; flex-direction: column; gap: 28px; }
+.vd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 3px solid var(--gold); padding-bottom: 14px; }
+.vd-title { margin: 0; font-size: 26px; font-weight: 700; color: var(--navy); letter-spacing: -0.01em; }
+.vd-lede { margin: 6px 0 0; color: var(--muted); max-width: 80ch; font-size: 15px; }
+.vd-lede b { color: var(--fg); font-weight: 600; }
+.vd-refresh { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.vd-btn { font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.vd-btn:hover { border-color: var(--muted); }
+.vd-btn:disabled { opacity: .6; cursor: default; }
+.vd-section { display: flex; flex-direction: column; gap: 12px; }
+.vd-section > h2 { font-size: 17px; font-weight: 650; margin: 0; color: var(--navy); }
+.vd-sub { margin: 0; color: var(--muted); font-size: 12px; }
+.vd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.vd-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+.vd-tile .vd-label { font-size: 12px; color: var(--muted); margin: 0; text-transform: uppercase; letter-spacing: .04em; }
+.vd-tile .vd-num { font-size: 30px; font-weight: 700; line-height: 1.15; margin: 6px 0; display: block; white-space: nowrap; color: var(--fg); }
+.vd-tile .vd-note { font-size: 12px; color: var(--muted); margin: 0; }
+.vd-tile.vd-accent { border-top: 3px solid var(--gold); }
+.vd-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 12px; }
+.vd-card h3 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.vd-chart { position: relative; min-height: 240px; margin-top: 8px; }
+.vd-chart.vd-short { min-height: 170px; }
+.vd-chart svg { display: block; width: 100%; overflow: visible; }
+.vd-chart .tick text, .vd-chart .vd-axis-label { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.vd-chart .domain { stroke: var(--axis); }
+.vd-chart .tick line { stroke: var(--grid); }
+.vd-chart .vd-val { fill: var(--fg); font-size: 11px; font-family: inherit; }
+.vd-msg { color: var(--muted); font-size: 12px; padding: 14px 0; }
+.vd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.vd-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.vd-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.vd-sw.vd-line { height: 2px; border-radius: 1px; }
+.vd-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.14); border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+.vd-tip .vd-tip-h { font-weight: 600; margin-bottom: 4px; }
+.vd-tip .vd-tip-r { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.vd-tip .vd-tip-r span:last-child { margin-left: auto; padding-left: 12px; color: var(--fg); }
+.vd-cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.vd-cmp .vd-pair { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.vd-cmp .vd-now { font-size: 26px; font-weight: 700; }
+.vd-cmp .vd-then { color: var(--muted); font-size: 12px; }
+.vd-foot summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.vd-foot ul { font-size: 12px; color: var(--muted); padding-left: 18px; }
+.vd-status { font-size: 12px; color: var(--muted); }
+.vd-status.vd-err { color: var(--critical); }
+.vd-skel { color: transparent !important; background: linear-gradient(90deg, var(--line), var(--grid), var(--line)); background-size: 200% 100%; border-radius: 6px; animation: vdsk 1.2s infinite linear; }
+@keyframes vdsk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .vd-skel { animation: none; } }
+</style>
+</head>
+<body>
+<div class="vd">
+  <header class="vd-head" id="top">
+    <div>
+      <h1 class="vd-title">Valued Live Dashboard</h1>
+      <p class="vd-lede">Right now there are <b id="t-clients" class="vd-skel">000</b> current clients and <b id="t-collect" class="vd-skel">$000,000</b> still to collect. <span id="t-month">This month</span> so far: <b id="t-leads" class="vd-skel">00</b> new leads and <b id="t-signed" class="vd-skel">00</b> clients signed.</p>
+    </div>
+    <div class="vd-refresh"><span class="vd-status" id="status">Loading live numbers from Notion…</span><button class="vd-btn" type="button" id="refresh">Refresh now</button></div>
+  </header>
+
+  <section class="vd-section" id="overview">
+    <h2>At a glance</h2>
+    <div class="vd-tiles">
+      <div class="vd-card vd-tile"><p class="vd-label">Current clients</p><span class="vd-num vd-skel" data-k="current_clients" data-f="int">000</span><p class="vd-note">Onboarding, active or on hold</p></div>
+      <div class="vd-card vd-tile"><p class="vd-label">Converted, all time</p><span class="vd-num vd-skel" data-k="converted" data-f="int">000</span><p class="vd-note">Signed clients in any client stage</p></div>
+      <div class="vd-card vd-tile"><p class="vd-label">Offboarding</p><span class="vd-num vd-skel" data-k="offboarding" data-f="int">00</span><p class="vd-note">Stage is Offboarding</p></div>
+      <div class="vd-card vd-tile"><p class="vd-label">Successful negotiations</p><span class="vd-num vd-skel" data-k="wins" data-f="int">000</span><p class="vd-note">of <span data-k="wrapups" data-f="int">—</span> wrap-up docs had a raise</p></div>
+    </div>
+    <div class="vd-tiles">
+      <div class="vd-card vd-tile vd-accent"><p class="vd-label">Payments received, all time</p><span class="vd-num vd-skel" data-k="collected" data-f="money2">$0,000,000.00</span><p class="vd-note">Net of refunds</p></div>
+      <div class="vd-card vd-tile vd-accent"><p class="vd-label">Still to collect</p><span class="vd-num vd-skel" data-k="to_collect" data-f="money2">$000,000.00</span><p class="vd-note"><span data-k="past_due" data-f="money2">—</span> of it past due</p></div>
+      <div class="vd-card vd-tile vd-accent"><p class="vd-label">Year-1 raises won, all time</p><span class="vd-num vd-skel" data-k="yr1_increase" data-f="money0">$00,000,000</span><p class="vd-note">Average raise <span data-k="avg_pct" data-f="pct">—</span></p></div>
+    </div>
+  </section>
+
+  <section class="vd-section" id="month">
+    <h2>This month so far vs last month</h2>
+    <p class="vd-sub">This month is month-to-date (Pacific time), so it will usually be lower than a full last month.</p>
+    <div class="vd-card"><div class="vd-cmp" id="cmp"></div></div>
+  </section>
+
+  <section class="vd-section" id="pipeline">
+    <h2>Pipeline &amp; clients</h2>
+    <div class="vd-grid2">
+      <div class="vd-card"><h3>Opportunities by stage</h3><p class="vd-sub">Every opportunity in the CRM, duplicates and tests left out. Client stages in blue.</p><div class="vd-chart" id="c-stages"></div></div>
+      <div class="vd-card"><h3>Current clients by coach</h3><p class="vd-sub">Onboarding, active, on hold or wrapping up, by assigned coach.</p><div class="vd-chart vd-short" id="c-coaches"></div><ul class="vd-legend" id="l-coaches"></ul></div>
+    </div>
+  </section>
+
+  <section class="vd-section" id="leads">
+    <h2>Leads</h2>
+    <div class="vd-card"><h3>New leads and clients signed per month</h3><p class="vd-sub">Last 18 months. Leads by opportunity date, signed by signed date.</p><div class="vd-chart" id="c-leads"></div><ul class="vd-legend" id="l-leads"></ul></div>
+    <div class="vd-card"><h3>Where leads come from</h3><p class="vd-sub">Last 6 months, by lead source. Smaller sources are grouped.</p><div class="vd-chart" id="c-sources"></div><ul class="vd-legend" id="l-sources"></ul></div>
+  </section>
+
+  <section class="vd-section" id="payments">
+    <h2>Payments</h2>
+    <div class="vd-card"><h3>Payments received per month</h3><p class="vd-sub">Last 24 months, by what the payment was for. Refunds show below zero.</p><div class="vd-chart" id="c-pay"></div><ul class="vd-legend" id="l-pay"></ul></div>
+    <div class="vd-grid2">
+      <div class="vd-card"><h3>All-time payments by type</h3><div class="vd-chart vd-short" id="c-paymix"></div></div>
+      <div class="vd-card"><h3>Still to collect, by when it's due</h3><p class="vd-sub">Open invoices (partial, sent, overdue, scheduled), unpaid balance.</p><div class="vd-chart vd-short" id="c-recv"></div><ul class="vd-legend" id="l-recv"></ul></div>
+    </div>
+  </section>
+
+  <section class="vd-section" id="wins">
+    <h2>Negotiation results</h2>
+    <div class="vd-grid2">
+      <div class="vd-card"><h3>Wrap-ups per month</h3><p class="vd-sub">Last 18 months, by wrap-up date.</p><div class="vd-chart" id="c-wins"></div><ul class="vd-legend" id="l-wins"></ul></div>
+      <div class="vd-card"><h3>Average year-1 raise per month</h3><p class="vd-sub">Average % increase in year-1 total comp, across wrap-ups that recorded one.</p><div class="vd-chart" id="c-winpct"></div></div>
+    </div>
+  </section>
+
+  <details class="vd-foot">
+    <summary>How these numbers are worked out</summary>
+    <ul>
+      <li>Every figure is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens, and again every 5 minutes. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
+      <li>Current clients = Stage is Onboarding, Active Client or On Hold. Converted = Onboarding, Active Client, Wrapping Up, Offboarding or Past Client. Same definitions as the old Charts Dashboards page.</li>
+      <li>Still to collect = the Invoices "Unpaid Amount" formula, summed for invoices that are Partial, Sent, Overdue or Scheduled. Overpaid invoices are left out.</li>
+      <li>Successful negotiation = a wrap-up doc whose year-1 total-comp increase is above zero.</li>
+      <li>Months follow Pacific time.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(() => {
+  const ENDPOINT = 'https://feelvalued.app.n8n.cloud/webhook/valued-live-dashboard';
+  const key = new URLSearchParams(location.hash.slice(1)).get('k') || new URLSearchParams(location.search).get('k');
+  const cssv = (n) => `var(--${n})`;
+  const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => cssv('s' + i));
+  const $ = (s) => document.querySelector(s);
+
+  // ---------- formatting ----------
+  const money = (v) => { if (v == null || isNaN(v)) return '—'; const a = Math.abs(v), s = v < 0 ? '-' : ''; if (a >= 1e6) return s + '$' + d3.format('.3~f')(a / 1e6) + 'M'; if (a >= 1e4) return s + '$' + d3.format('.0f')(a / 1e3) + 'K'; return s + d3.format('$,.0f')(a); };
+  const money0 = (v) => (v == null || isNaN(v)) ? '—' : d3.format('$,.0f')(v);
+  const money2 = (v) => (v == null || isNaN(v)) ? '—' : d3.format('$,.2f')(v);
+  const int = (v) => (v == null || isNaN(v)) ? '—' : d3.format(',')(v);
+  const pct = (v) => (v == null || isNaN(v)) ? '—' : d3.format('.1f')(v) + '%';
+  const FMT = { int, money0, money2, pct };
+  const num = (v) => (v == null || v === '') ? 0 : +v;
+  // Month keys in Pacific time, matching how Notion returns dates for this workspace.
+  const ptNow = () => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).formatToParts(new Date()); return { y: +p.find((x) => x.type === 'year').value, m: +p.find((x) => x.type === 'month').value }; };
+  const monthKey = (off) => { const { y, m } = ptNow(); const d = new Date(Date.UTC(y, m - 1 + off, 1)); return d.toISOString().slice(0, 7); };
+  const months = (n) => d3.range(-(n - 1), 1).map(monthKey);
+  const monthName = (m) => d3.utcFormat('%b %Y')(new Date(m + '-01T00:00:00Z'));
+  const monthShort = (m) => d3.utcFormat("%b '%y")(new Date(m + '-01T00:00:00Z'));
+  const monthLong = (m) => d3.utcFormat('%B')(new Date(m + '-01T00:00:00Z'));
+
+  // ---------- small DOM helpers ----------
+  const msg = (el, text) => { const d = document.createElement('div'); d.className = 'vd-msg'; d.textContent = text; el.replaceChildren(d); };
+  const legend = (el, items) => el.replaceChildren(...items.map(([color, label, line]) => { const li = document.createElement('li'); const sw = document.createElement('span'); sw.className = 'vd-sw' + (line ? ' vd-line' : ''); sw.style.background = color; const t = document.createElement('span'); t.textContent = label; li.append(sw, t); return li; }));
+  function tip(el) {
+    const t = document.createElement('div'); t.className = 'vd-tip'; t.hidden = true; el.appendChild(t);
+    return {
+      show(ev, head, rows) {
+        const h = document.createElement('div'); h.className = 'vd-tip-h'; h.textContent = head; const parts = [h];
+        rows.forEach(([color, label, v]) => { const r = document.createElement('div'); r.className = 'vd-tip-r'; const sw = document.createElement('span'); sw.className = 'vd-sw'; if (color) sw.style.background = color; else sw.style.visibility = 'hidden'; const l = document.createElement('span'); l.textContent = label; const x = document.createElement('span'); x.textContent = v; r.append(sw, l, x); parts.push(r); });
+        t.replaceChildren(...parts); t.hidden = false;
+        const box = el.getBoundingClientRect();
+        let x = ev.clientX - box.left + 12, y = ev.clientY - box.top + 12;
+        if (x + t.offsetWidth > box.width) x = Math.max(0, ev.clientX - box.left - t.offsetWidth - 12);
+        if (y + t.offsetHeight > el.offsetHeight + 40) y = Math.max(0, ev.clientY - box.top - t.offsetHeight - 12);
+        t.style.left = x + 'px'; t.style.top = y + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+
+  // ---------- charts ----------
+  function columns(el, o) {
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), H = o.height || 240;
+    const cats = o.cats, series = o.series;
+    const stackPos = cats.map((c) => { let p = 0, n = 0; return series.map((s) => { const v = o.value(c, s.key); if (v >= 0) { const r = [p, p + v]; p += v; return r; } const r = [n + v, n]; n += v; return r; }); });
+    const lineVals = o.line ? cats.map((c) => o.line.value(c)) : [];
+    const ymax = d3.max([d3.max(stackPos.flat(2)) || 0, d3.max(lineVals) || 0]) || 1;
+    const ymin = Math.min(0, d3.min(stackPos.flat(2)) || 0);
+    const y0 = d3.scaleLinear().domain([ymin, ymax]).nice(5);
+    const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria).attr('height', H);
+    const probe = svg.append('g').call(d3.axisLeft(y0).ticks(5).tickFormat(o.fmtAxis));
+    let mL = 0; probe.selectAll('text').each(function () { mL = Math.max(mL, this.getComputedTextLength()); }); probe.remove();
+    const m = { t: 8, r: 8, b: 24, l: mL + 12 };
+    const x = d3.scaleBand().domain(cats).range([m.l, W - m.r]).paddingInner(0.25).paddingOuter(0.1);
+    const y = y0.range([H - m.b, m.t]);
+    svg.attr('viewBox', `0 0 ${W} ${H}`);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(o.fmtAxis)).call((g) => g.select('.domain').remove());
+    const every = Math.ceil(cats.length / Math.max(2, Math.floor((W - m.l) / 58)));
+    svg.append('g').attr('transform', `translate(0,${y(0)})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((c, i) => (cats.length - 1 - i) % every === 0 ? o.fmtCat(c) : '')).call((g) => g.selectAll('.tick line').remove());
+    const tp = tip(el);
+    cats.forEach((c, ci) => {
+      const g = svg.append('g');
+      series.forEach((s, si) => {
+        const [a, b] = stackPos[ci][si]; if (b - a <= 0) return;
+        const h = Math.max(0, y(a) - y(b) - (si > 0 ? 1 : 0));
+        g.append('rect').attr('x', x(c)).attr('width', x.bandwidth()).attr('y', y(b)).attr('height', Math.max(h, 0.5)).attr('rx', Math.min(3, x.bandwidth() / 4)).style('fill', s.color);
+      });
+      svg.append('rect').attr('x', x(c) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
+        .on('pointermove', (ev) => {
+          g.style('opacity', 0.85);
+          const rows = series.map((s) => [s.color, s.label, o.fmtVal(o.value(c, s.key))]).filter((r, i) => o.value(c, series[i].key) !== 0 || series.length === 1);
+          if (o.line) rows.push([o.line.color, o.line.label, o.fmtVal(o.line.value(c))]);
+          if (o.total) rows.push([null, 'Total', o.fmtVal(d3.sum(series, (s) => o.value(c, s.key)))]);
+          tp.show(ev, o.fmtTip ? o.fmtTip(c) : c, rows);
+        })
+        .on('pointerleave', () => { g.style('opacity', null); tp.hide(); });
+    });
+    if (o.line) {
+      const pts = cats.map((c, i) => [x(c) + x.bandwidth() / 2, y(lineVals[i])]);
+      svg.append('path').attr('d', d3.line()(pts)).attr('fill', 'none').attr('stroke-width', 2).style('stroke', o.line.color).style('pointer-events', 'none');
+      svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => d[1]).attr('r', 3.5).style('fill', o.line.color).style('stroke', 'var(--panel)').attr('stroke-width', 2).style('pointer-events', 'none');
+    }
+  }
+
+  function hbars(el, o) {
+    el.replaceChildren();
+    const W = Math.max(260, el.clientWidth), rowH = 28, m = { t: 4, r: 8, b: 4 };
+    const cats = o.cats, series = o.series, H = m.t + m.b + cats.length * rowH;
+    const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria).attr('height', H);
+    const probe = svg.append('g');
+    let mL = 0; cats.forEach((c) => { const t = probe.append('text').attr('class', 'vd-axis-label').text(c); mL = Math.max(mL, t.node().getComputedTextLength()); });
+    let mR = 0; cats.forEach((c) => { const t = probe.append('text').attr('class', 'vd-val').text(o.fmtVal(d3.sum(series, (s) => o.value(c, s.key)))); mR = Math.max(mR, t.node().getComputedTextLength()); });
+    probe.remove(); mL = Math.min(mL, W * 0.42);
+    svg.attr('viewBox', `0 0 ${W} ${H}`);
+    const maxV = d3.max(cats, (c) => d3.sum(series, (s) => Math.max(0, o.value(c, s.key)))) || 1;
+    const x = d3.scaleLinear().domain([0, maxV]).range([mL + 10, W - m.r - mR - 8]);
+    const y = d3.scaleBand().domain(cats).range([m.t, H - m.b]).paddingInner(0.3);
+    const tp = tip(el);
+    cats.forEach((c) => {
+      const g = svg.append('g');
+      g.append('text').attr('class', 'vd-axis-label').attr('x', mL).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(c);
+      let p = 0; const bars = g.append('g');
+      series.forEach((s) => { const v = Math.max(0, o.value(c, s.key)); if (!v) return; bars.append('rect').attr('x', x(p) + (p > 0 ? 1 : 0)).attr('width', Math.max(1, x(p + v) - x(p) - (p > 0 ? 1 : 0))).attr('y', y(c)).attr('height', y.bandwidth()).attr('rx', 3).style('fill', o.colorFor ? o.colorFor(c, s) : s.color); p += v; });
+      const tot = d3.sum(series, (s) => o.value(c, s.key));
+      g.append('text').attr('class', 'vd-val').attr('x', x(Math.max(0, p)) + 6).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').text(o.fmtVal(tot));
+      g.append('rect').attr('x', 0).attr('width', W).attr('y', y(c) - y.step() * 0.15).attr('height', y.step()).style('fill', 'transparent')
+        .on('pointermove', (ev) => { bars.style('opacity', 0.85); tp.show(ev, c, series.length > 1 ? series.map((s) => [s.color, s.label, o.fmtVal(o.value(c, s.key))]).concat([[null, 'Total', o.fmtVal(tot)]]) : [[o.colorFor ? o.colorFor(c, series[0]) : series[0].color, series[0].label, o.fmtVal(tot)]].concat(o.extra ? o.extra(c) : [])); })
+        .on('pointerleave', () => { bars.style('opacity', null); tp.hide(); });
+    });
+  }
+
+  // ---------- derived figures ----------
+  function kpis(d) {
+    const stage = (names) => d.pipeline.filter((r) => names.includes(r.stage)).reduce((a, r) => a + num(r.opportunities), 0);
+    const pctDocs = d3.sum(d.wins_monthly, (r) => num(r.pct_docs));
+    return {
+      current_clients: stage(['Onboarding', 'Active Client', 'On Hold']),
+      converted: stage(['Onboarding', 'Active Client', 'Wrapping Up', 'Offboarding', 'Past Client']),
+      offboarding: stage(['Offboarding']),
+      collected: d3.sum(d.payment_totals, (r) => num(r.amount)),
+      to_collect: d3.sum(d.receivables, (r) => num(r.unpaid)),
+      past_due: d3.sum(d.receivables.filter((r) => r.timing === 'Past due'), (r) => num(r.unpaid)),
+      wrapups: d3.sum(d.wins_monthly, (r) => num(r.wrapups)),
+      wins: d3.sum(d.wins_monthly, (r) => num(r.with_increase)),
+      avg_pct: pctDocs ? d3.sum(d.wins_monthly, (r) => num(r.avg_pct_increase) * num(r.pct_docs)) / pctDocs : null,
+      yr1_increase: d3.sum(d.wins_monthly, (r) => num(r.yr1_increase)),
+    };
+  }
+  function thisVsLast(d) {
+    const cur = monthKey(0), prev = monthKey(-1);
+    const pick = (rows, m, f) => d3.sum(rows.filter((r) => r.month === m), (r) => num(r[f]));
+    return [
+      { metric: 'New leads', fmt: int, now: pick(d.leads_monthly, cur, 'leads'), then: pick(d.leads_monthly, prev, 'leads') },
+      { metric: 'Clients signed', fmt: int, now: pick(d.leads_monthly, cur, 'signed'), then: pick(d.leads_monthly, prev, 'signed') },
+      { metric: 'Payments received', fmt: money0, now: pick(d.payments_monthly, cur, 'amount'), then: pick(d.payments_monthly, prev, 'amount') },
+      { metric: 'Wrap-ups done', fmt: int, now: pick(d.wins_monthly, cur, 'wrapups'), then: pick(d.wins_monthly, prev, 'wrapups') },
+    ];
+  }
+
+  // ---------- render ----------
+  let DATA = null;
+  const STAGE_ORDER = ['Lead', 'Onboarding', 'Active Client', 'On Hold', 'Wrapping Up', 'Offboarding', 'Past Client', 'Lost', 'No stage'];
+  const SOURCES = ['LinkedIn', 'YouTube', 'Referred', 'Network & word of mouth', 'Podcast', 'Google', 'AI assistants', 'Other'];
+  const COACH = [{ key: 'onboarding', label: 'Onboarding', color: SERIES[2] }, { key: 'active', label: 'Active', color: SERIES[0] }, { key: 'on_hold', label: 'On hold', color: SERIES[1] }, { key: 'wrapping_up', label: 'Wrapping up', color: SERIES[3] }];
+  const PAY = [{ key: 'Initial Investment', label: 'Initial investment', color: SERIES[0] }, { key: 'Success Investment', label: 'Success investment', color: SERIES[1] }, { key: 'Other services', label: 'Other services', color: SERIES[2] }, { key: 'Refund', label: 'Refunds', color: cssv('critical') }];
+  const STATUS = [{ key: 'Scheduled', label: 'Scheduled', color: SERIES[0] }, { key: 'Partial', label: 'Partially paid', color: SERIES[1] }, { key: 'Sent', label: 'Sent', color: SERIES[2] }, { key: 'Overdue', label: 'Overdue', color: cssv('critical') }];
+  const TIMING = ['Past due', 'Due in 30 days', 'Due later', 'No due date'];
+  const soFar = (m) => monthName(m) + (m === monthKey(0) ? ' (so far)' : '');
+
+  function render() {
+    const d = DATA; if (!d) return;
+    const k = kpis(d);
+    document.querySelectorAll('[data-k]').forEach((el) => { el.textContent = FMT[el.dataset.f](k[el.dataset.k]); el.classList.remove('vd-skel'); });
+    const tv = thisVsLast(d);
+    $('#t-clients').textContent = int(k.current_clients);
+    $('#t-collect').textContent = money0(k.to_collect);
+    $('#t-month').textContent = monthLong(monthKey(0));
+    $('#t-leads').textContent = int(tv[0].now);
+    $('#t-signed').textContent = int(tv[1].now);
+    document.querySelectorAll('.vd-lede .vd-skel').forEach((el) => el.classList.remove('vd-skel'));
+
+    $('#cmp').replaceChildren(...tv.map((r) => {
+      const box = document.createElement('div');
+      const l = document.createElement('p'); l.className = 'vd-sub'; l.textContent = r.metric;
+      const p = document.createElement('div'); p.className = 'vd-pair';
+      const now = document.createElement('span'); now.className = 'vd-now'; now.textContent = r.fmt(r.now);
+      const then = document.createElement('span'); then.className = 'vd-then'; then.textContent = 'vs ' + r.fmt(r.then) + ' in ' + monthName(monthKey(-1));
+      p.append(now, then); box.append(l, p); return box;
+    }));
+
+    const ord = (s) => { const i = STAGE_ORDER.indexOf(s); return i < 0 ? 99 : i; };
+    const stages = d.pipeline.map((r) => r.stage).sort((a, b) => ord(a) - ord(b));
+    const active = ['Onboarding', 'Active Client', 'On Hold', 'Wrapping Up'];
+    hbars($('#c-stages'), { cats: stages, series: [{ key: 'n', label: 'Opportunities', color: SERIES[0] }], value: (c) => num((d.pipeline.find((r) => r.stage === c) || {}).opportunities), fmtVal: int, colorFor: (c) => active.includes(c) ? SERIES[0] : cssv('muted-mark'), aria: 'Bar chart of opportunities by stage' });
+
+    legend($('#l-coaches'), COACH.map((s) => [s.color, s.label]));
+    hbars($('#c-coaches'), { cats: d.coach_clients.map((r) => r.coach), series: COACH, value: (c, key) => num((d.coach_clients.find((r) => r.coach === c) || {})[key]), fmtVal: int, aria: 'Stacked bar chart of current clients per coach' });
+
+    legend($('#l-leads'), [[SERIES[0], 'New leads'], [SERIES[1], 'Clients signed', true]]);
+    const lm = (m, f) => num((d.leads_monthly.find((r) => r.month === m) || {})[f]);
+    columns($('#c-leads'), { cats: months(18), series: [{ key: 'leads', label: 'New leads', color: SERIES[0] }], value: (m) => lm(m, 'leads'), line: { label: 'Clients signed', color: SERIES[1], value: (m) => lm(m, 'signed') }, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: soFar, aria: 'New leads per month with clients signed' });
+
+    legend($('#l-sources'), SOURCES.map((s, i) => [SERIES[i], s]));
+    columns($('#c-sources'), { cats: months(6), series: SOURCES.map((s, i) => ({ key: s, label: s, color: SERIES[i] })), value: (m, s) => d3.sum(d.lead_sources.filter((r) => r.month === m && r.source === s), (r) => num(r.leads)), total: true, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: soFar, aria: 'Leads per month by source' });
+
+    legend($('#l-pay'), PAY.map((s) => [s.color, s.label]));
+    columns($('#c-pay'), { cats: months(24), series: PAY, value: (m, key) => d3.sum(d.payments_monthly.filter((r) => r.month === m && r.payment_for === key), (r) => num(r.amount)), total: true, fmtAxis: money, fmtVal: money2, fmtCat: monthShort, fmtTip: soFar, aria: 'Payments received per month by type' });
+
+    const totals = d.payment_totals.slice().sort((a, b) => num(b.amount) - num(a.amount));
+    hbars($('#c-paymix'), { cats: totals.map((r) => r.payment_for), series: [{ key: 'amount', label: 'Received', color: SERIES[0] }], value: (c) => num((totals.find((r) => r.payment_for === c) || {}).amount), fmtVal: money2, colorFor: (c) => c === 'Refund' ? cssv('critical') : SERIES[0], extra: (c) => [[null, 'Payments', int((totals.find((r) => r.payment_for === c) || {}).payments)]], aria: 'All-time payments by type' });
+
+    legend($('#l-recv'), STATUS.map((s) => [s.color, s.label]));
+    if (!d.receivables.length) msg($('#c-recv'), 'Nothing outstanding.');
+    else hbars($('#c-recv'), { cats: TIMING, series: STATUS, value: (t, s) => d3.sum(d.receivables.filter((r) => r.timing === t && r.status === s), (r) => num(r.unpaid)), fmtVal: money2, aria: 'Money still to collect by due timing and status' });
+
+    legend($('#l-wins'), [[SERIES[0], 'Had a raise'], [cssv('muted-mark'), 'No raise']]);
+    const wm = (m, f) => (d.wins_monthly.find((r) => r.month === m) || {})[f];
+    columns($('#c-wins'), { cats: months(18), series: [{ key: 'win', label: 'Had a raise', color: SERIES[0] }, { key: 'no', label: 'No raise', color: cssv('muted-mark') }], value: (m, key) => key === 'win' ? num(wm(m, 'with_increase')) : num(wm(m, 'wrapups')) - num(wm(m, 'with_increase')), total: true, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: monthName, aria: 'Wrap-ups per month split by raise' });
+    columns($('#c-winpct'), { cats: months(18), series: [{ key: 'pct', label: 'Avg year-1 raise', color: SERIES[6] }], value: (m) => num(wm(m, 'avg_pct_increase')), fmtAxis: (v) => v + '%', fmtVal: pct, fmtCat: monthShort, fmtTip: (m) => monthName(m) + ' · ' + int(num(wm(m, 'pct_docs'))) + ' with a % recorded', aria: 'Average year-1 raise per month' });
+  }
+
+  // ---------- loading ----------
+  const status = $('#status'), btn = $('#refresh');
+  let loading = false;
+  async function load(force) {
+    if (!key) { status.textContent = 'This link is missing its access key.'; status.classList.add('vd-err'); return; }
+    if (loading) return; loading = true; btn.disabled = true;
+    status.classList.remove('vd-err');
+    status.textContent = DATA ? 'Updating from Notion…' : 'Loading live numbers from Notion (first load can take ~15 seconds)…';
+    try {
+      const res = await fetch(ENDPOINT + '?key=' + encodeURIComponent(key) + (force ? '&refresh=1' : ''), { cache: 'no-store' });
+      if (res.status === 401) throw new Error('This link\'s access key is not valid.');
+      if (!res.ok) throw new Error('Notion data request failed (' + res.status + ').');
+      DATA = await res.json();
+      render();
+      status.textContent = 'Live from Notion · as of ' + new Date(DATA.generatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      status.textContent = (DATA ? 'Could not update: ' : 'Could not load: ') + e.message + (DATA ? ' Showing the last numbers.' : '');
+      status.classList.add('vd-err');
+    } finally { loading = false; btn.disabled = false; }
+  }
+  btn.addEventListener('click', () => load(true));
+  setInterval(() => { if (!document.hidden) load(false); }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA && Date.now() - new Date(DATA.generatedAt) > 5 * 60 * 1000) load(false); });
+  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 120); }).observe(document.body);
+  load(false);
+})();
+</script>
+</body>
+</html>
