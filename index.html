@@ -5,76 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Valued Live Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <style>
-:root {
-  --bg: #f9f9f9; --panel: #ffffff; --line: #e6e6e6; --fg: #191919; --muted: #666666;
-  --navy: #0E1A2B; --gold: #D9A542; --grid: #ececec; --axis: #cfcfcf;
+:root, [data-theme="light"] {
+  --bg: #f5f6f8; --panel: #ffffff; --line: #e4e7ec; --fg: #14202f; --muted: #5f6b7a;
+  --navy: #0E1A2B; --navy2: #16263c; --gold: #D9A542; --grid: #eef0f3; --axis: #d3d8df;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-  --muted-mark: #c9cdd3; --critical: #dc3c3d; --good: #0a8f1f; --bad: #d03a3b; --sel: #0E1A2B; --sel-fg: #ffffff;
+  --muted-mark: #c9cfd8; --track: #eceff3; --critical: #dc3c3d; --good: #0a8f1f; --bad: #d03a3b;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0b0b; --panel: #191919; --line: #2c2c2c; --fg: #efefef; --muted: #9c9c9c;
-    --navy: #efefef; --grid: #262626; --axis: #3a3a3a;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-    --muted-mark: #4a4f57; --good: #2fbf47; --bad: #f06a6b; --sel: #efefef; --sel-fg: #111111;
-  }
+[data-theme="dark"] {
+  --bg: #0b1119; --panel: #131c28; --line: #233044; --fg: #eef2f7; --muted: #94a3b8;
+  --navy: #0E1A2B; --navy2: #16263c; --grid: #1c2737; --axis: #2c3a4f;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --muted-mark: #3d4a5c; --track: #1e2a3a; --good: #2fbf47; --bad: #f06a6b;
+  --shadow: 0 1px 2px rgba(0,0,0,.3);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
-.vd { max-width: 1800px; margin: 0 auto; padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 14px; }
-.vd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; border-bottom: 3px solid var(--gold); padding-bottom: 10px; }
-.vd-title { margin: 0; font-size: 22px; font-weight: 700; color: var(--navy); letter-spacing: -0.01em; }
-.vd-lede { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-.vd-lede b { color: var(--fg); font-weight: 600; }
-.vd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.vd-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
-.vd-seg button { font: inherit; font-size: 12px; padding: 6px 11px; border: 0; background: transparent; color: var(--fg); cursor: pointer; }
-.vd-seg button + button { border-left: 1px solid var(--line); }
-.vd-seg button[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
-.vd-btn { font: inherit; font-size: 12px; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
-.vd-btn:disabled { opacity: .6; cursor: default; }
-.vd-status { font-size: 12px; color: var(--muted); }
-.vd-status.vd-err { color: var(--critical); }
-.vd-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.45 Montserrat, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.vd { max-width: 1800px; margin: 0 auto; padding: 0 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+.vd-head { background: linear-gradient(180deg, var(--navy) 0%, var(--navy2) 100%); color: #f4f6f9; margin: 0 -18px; padding: 14px 22px 12px; border-bottom: 3px solid var(--gold); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.vd-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.vd-brand img { height: 28px; width: auto; display: block; }
+.vd-brand .vd-sep { width: 1px; height: 30px; background: rgba(255,255,255,.18); }
+.vd-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .01em; color: #fff; }
+.vd-lede { margin: 2px 0 0; color: #b8c4d4; font-size: 12.5px; }
+.vd-lede b { color: #fff; font-weight: 700; }
+.vd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vd-seg { display: inline-flex; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.04); }
+.vd-seg button { font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 11px; border: 0; background: transparent; color: #cdd6e3; cursor: pointer; }
+.vd-seg button + button { border-left: 1px solid rgba(255,255,255,.12); }
+.vd-seg button[aria-pressed="true"] { background: var(--gold); color: var(--navy); }
+.vd-seg button:focus-visible, .vd-btn:focus-visible, .vd-tabs button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.vd-btn { font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #f4f6f9; cursor: pointer; }
+.vd-btn:hover { background: rgba(255,255,255,.12); }
+.vd-btn:disabled { opacity: .55; cursor: default; }
+.vd-status { font-size: 11px; color: #9fb0c5; display: inline-flex; align-items: center; gap: 6px; }
+.vd-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2fbf47; box-shadow: 0 0 0 3px rgba(47,191,71,.18); }
+.vd-status.vd-wait::before { background: var(--gold); box-shadow: 0 0 0 3px rgba(217,165,66,.2); }
+.vd-status.vd-err { color: #ffb4b4; }
+.vd-status.vd-err::before { background: #f06a6b; box-shadow: none; }
+.vd-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .vd-tabs button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.vd-tabs button:hover { color: var(--fg); }
 .vd-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--gold); }
-.vd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.vd-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
-.vd-tile .vd-label { font-size: 11px; color: var(--muted); margin: 0; text-transform: uppercase; letter-spacing: .04em; }
-.vd-tile .vd-num { font-size: 22px; font-weight: 700; line-height: 1.2; margin: 4px 0 2px; display: block; white-space: nowrap; }
-.vd-tile .vd-note { font-size: 11px; color: var(--muted); margin: 0; }
-.vd-tile.vd-money { border-top: 3px solid var(--gold); }
-.vd-up { color: var(--good); font-weight: 600; }
-.vd-down { color: var(--bad); font-weight: 600; }
-.vd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 10px; }
+.vd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 2px; }
+.vd-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; box-shadow: var(--shadow); }
+.vd-tile { position: relative; overflow: hidden; padding-bottom: 8px; }
+.vd-tile .vd-label { font-size: 10.5px; color: var(--muted); margin: 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.vd-tile .vd-num { font-size: 22px; font-weight: 800; line-height: 1.2; margin: 4px 0 1px; display: block; white-space: nowrap; letter-spacing: -.01em; }
+.vd-tile .vd-note { font-size: 11px; color: var(--muted); margin: 0; min-height: 16px; }
+.vd-tile .vd-spark { height: 26px; margin-top: 4px; }
+.vd-tile .vd-spark svg { display: block; width: 100%; height: 26px; overflow: visible; }
+.vd-tile.vd-money::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--gold); }
+.vd-up { color: var(--good); font-weight: 700; }
+.vd-down { color: var(--bad); font-weight: 700; }
+.vd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 10px; }
 .vd-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 10px; }
-.vd-card h3 { font-size: 13px; font-weight: 600; margin: 0; }
-.vd-sub { margin: 1px 0 0; color: var(--muted); font-size: 11px; }
-.vd-chart { position: relative; min-height: 200px; margin-top: 6px; }
+.vd-card h3 { font-size: 13px; font-weight: 700; margin: 0; }
+.vd-sub { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+.vd-chart { position: relative; min-height: 200px; margin-top: 8px; }
 .vd-chart.vd-auto { min-height: 0; }
 .vd-chart svg { display: block; width: 100%; overflow: visible; }
-.vd-chart .tick text, .vd-chart .vd-axis-label { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.vd-chart .tick text, .vd-chart .vd-axis-label { fill: var(--muted); font-size: 10.5px; font-family: inherit; }
 .vd-chart .domain { stroke: var(--axis); }
-.vd-chart .tick line { stroke: var(--grid); }
-.vd-chart .vd-val { fill: var(--fg); font-size: 11px; font-family: inherit; }
+.vd-chart .tick line { stroke: var(--grid); stroke-dasharray: 3 3; }
+.vd-chart .vd-val { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: inherit; }
+.vd-chart .vd-latest { fill: var(--fg); font-size: 11px; font-weight: 700; font-family: inherit; }
 .vd-msg { color: var(--muted); font-size: 12px; padding: 12px 0; }
-.vd-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--muted); }
+.vd-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--muted); }
 .vd-legend li { display: inline-flex; align-items: center; gap: 5px; }
 .vd-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.vd-sw.vd-line { height: 2px; border-radius: 1px; }
+.vd-sw.vd-line { height: 3px; border-radius: 2px; }
 .vd-sw.vd-dash { height: 0; border-top: 2px dashed; background: none !important; }
-.vd-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.14); border-radius: 8px; padding: 7px 9px; font-size: 12px; white-space: nowrap; }
-.vd-tip .vd-tip-h { font-weight: 600; margin-bottom: 3px; }
+.vd-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.16); border-radius: 9px; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+.vd-tip .vd-tip-h { font-weight: 700; margin-bottom: 4px; }
 .vd-tip .vd-tip-r { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.vd-tip .vd-tip-r span:last-child { margin-left: auto; padding-left: 12px; color: var(--fg); }
-.vd-mults { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; margin-top: 6px; }
-.vd-mult h4 { margin: 0; font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
-.vd-mult h4 span { color: var(--muted); font-weight: 400; }
+.vd-tip .vd-tip-r span:last-child { margin-left: auto; padding-left: 14px; color: var(--fg); font-weight: 600; }
+.vd-mults { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; margin-top: 8px; }
+.vd-mult h4 { margin: 0; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+.vd-mult h4 span { color: var(--muted); font-weight: 500; }
+.vd-rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.vd-ring { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.vd-ring svg { display: block; overflow: visible; }
+.vd-ring .vd-ring-v { font-size: 22px; font-weight: 800; fill: var(--fg); font-family: inherit; }
+.vd-ring .vd-ring-s { font-size: 10.5px; fill: var(--muted); font-family: inherit; }
+.vd-ring p { margin: 6px 0 0; font-size: 12px; font-weight: 600; }
+.vd-ring small { color: var(--muted); font-size: 11px; display: block; margin-top: 1px; }
 .vd-foot summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .vd-foot ul { font-size: 12px; color: var(--muted); padding-left: 18px; margin: 6px 0 0; }
-.vd-skel { color: transparent !important; background: linear-gradient(90deg, var(--line), var(--grid), var(--line)); background-size: 200% 100%; border-radius: 6px; animation: vdsk 1.2s infinite linear; }
+.vd-skel { min-height: 120px; border-radius: 12px; background: linear-gradient(90deg, var(--panel), var(--grid), var(--panel)); background-size: 200% 100%; animation: vdsk 1.2s infinite linear; border: 1px solid var(--line); }
 @keyframes vdsk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .vd-skel { animation: none; } }
 </style>
@@ -82,9 +105,13 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
 <body>
 <div class="vd">
   <header class="vd-head">
-    <div>
-      <h1 class="vd-title">Valued Live Dashboard</h1>
-      <p class="vd-lede" id="lede">Loading live numbers from Notion…</p>
+    <div class="vd-brand">
+      <img alt="Valued" src="data:image/png;base64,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">
+      <span class="vd-sep" aria-hidden="true"></span>
+      <div>
+        <h1 class="vd-title">Live Dashboard</h1>
+        <p class="vd-lede" id="lede">Loading live numbers from Notion…</p>
+      </div>
     </div>
     <div class="vd-controls">
       <div class="vd-seg" role="group" aria-label="Period" id="period">
@@ -93,12 +120,16 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
         <button type="button" data-p="12m" aria-pressed="false">Last 12 months</button>
         <button type="button" data-p="all" aria-pressed="false">All time</button>
       </div>
-      <span class="vd-status" id="status">Loading…</span>
+      <div class="vd-seg" role="group" aria-label="Theme" id="theme">
+        <button type="button" data-th="light" aria-pressed="false">Light</button>
+        <button type="button" data-th="dark" aria-pressed="false">Dark</button>
+      </div>
       <button class="vd-btn" type="button" id="refresh">Refresh now</button>
+      <span class="vd-status vd-wait" id="status">Loading…</span>
     </div>
   </header>
 
-  <div class="vd-tiles" id="tiles"></div>
+  <div class="vd-tiles" id="tiles"><div class="vd-skel"></div><div class="vd-skel"></div><div class="vd-skel"></div><div class="vd-skel"></div></div>
 
   <nav class="vd-tabs" role="tablist" id="tabs">
     <button type="button" role="tab" data-t="overview" aria-selected="true">Overview</button>
@@ -111,13 +142,17 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     <div class="vd-grid">
       <div class="vd-card"><h3>New leads and clients signed per month</h3><p class="vd-sub">Last 12 months.</p><div class="vd-chart" id="o-leads"></div><ul class="vd-legend" id="o-leads-l"></ul></div>
       <div class="vd-card"><h3>Payments received per month</h3><p class="vd-sub">Last 12 months, by type. Refunds below zero.</p><div class="vd-chart" id="o-pay"></div><ul class="vd-legend" id="o-pay-l"></ul></div>
-      <div class="vd-card"><h3>Opportunities by stage, right now</h3><p class="vd-sub">Client stages in blue. Duplicates and tests left out.</p><div class="vd-chart vd-auto" id="o-stages"></div></div>
+      <div class="vd-card"><h3>Sales funnel</h3><p class="vd-sub"><span class="p-name">—</span>: how far new leads got.</p><div class="vd-chart vd-auto" id="o-funnel"></div></div>
+    </div>
+    <div class="vd-grid" style="margin-top:10px">
+      <div class="vd-card"><h3>Key rates</h3><p class="vd-sub"><span class="p-name">—</span>.</p><div class="vd-rings" id="o-rings"></div></div>
+      <div class="vd-card" style="grid-column: span 2"><h3>Opportunities by stage, right now</h3><p class="vd-sub">Client stages in blue. Duplicates and tests left out.</p><div class="vd-chart vd-auto" id="o-stages"></div></div>
     </div>
   </section>
 
   <section data-tab="leads" hidden>
     <div class="vd-grid">
-      <div class="vd-card"><h3 id="l-cum-t">New leads, day by day</h3><p class="vd-sub" id="l-cum-s">Running total through the month.</p><div class="vd-chart" id="l-cum"></div><ul class="vd-legend" id="l-cum-l"></ul></div>
+      <div class="vd-card"><h3 id="l-cum-t">New leads, day by day</h3><p class="vd-sub">Running total through the month.</p><div class="vd-chart" id="l-cum"></div><ul class="vd-legend" id="l-cum-l"></ul></div>
       <div class="vd-card"><h3>Where they are now</h3><p class="vd-sub"><span class="p-name">—</span>: leads by their current stage.</p><div class="vd-chart vd-auto" id="l-status"></div></div>
       <div class="vd-card"><h3>Lead sources</h3><p class="vd-sub"><span class="p-name">—</span>: new leads and how many became clients.</p><div class="vd-chart vd-auto" id="l-src"></div><ul class="vd-legend" id="l-src-l"></ul></div>
     </div>
@@ -126,7 +161,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
 
   <section data-tab="payments" hidden>
     <div class="vd-grid">
-      <div class="vd-card"><h3 id="p-cum-t">Payments received, day by day</h3><p class="vd-sub" id="p-cum-s">Running total through the month, net of refunds.</p><div class="vd-chart" id="p-cum"></div><ul class="vd-legend" id="p-cum-l"></ul></div>
+      <div class="vd-card"><h3 id="p-cum-t">Payments received, day by day</h3><p class="vd-sub">Running total through the month, net of refunds.</p><div class="vd-chart" id="p-cum"></div><ul class="vd-legend" id="p-cum-l"></ul></div>
       <div class="vd-card"><h3>Payments by type</h3><p class="vd-sub"><span class="p-name">—</span>, net of refunds.</p><div class="vd-chart vd-auto" id="p-type"></div></div>
       <div class="vd-card"><h3>Still to collect, by when it's due</h3><p class="vd-sub">Open invoices right now, unpaid balance.</p><div class="vd-chart vd-auto" id="p-recv"></div><ul class="vd-legend" id="p-recv-l"></ul></div>
     </div>
@@ -153,10 +188,11 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     <summary>How these numbers are worked out</summary>
     <ul>
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
-      <li>The period switch changes the top numbers and every chart marked with the period. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before.</li>
+      <li>The period switch changes the top numbers and every chart marked with the period. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
       <li>New leads count by Opportunity Date, clients signed by Signed Date. Current clients = Onboarding, Active Client or On Hold. Duplicates and tests are left out.</li>
-      <li>Payments are net: refunds count as negative. Still to collect = the Invoices "Unpaid Amount" for Partial, Sent, Overdue or Scheduled invoices.</li>
-      <li>A wrap-up counts as a raise when its year-1 total-comp increase is above zero. Dates and months follow Pacific time.</li>
+      <li>The sales funnel uses the Opportunities "Funnel Step (chart)" field: each lead counts at its furthest step and every step before it.</li>
+      <li>Lead-to-client rate = new leads in the period that are now in a client stage. Raise rate = wrap-ups with a year-1 increase above zero.</li>
+      <li>Payments are net: refunds count as negative. Still to collect = the Invoices "Unpaid Amount" for Partial, Sent, Overdue or Scheduled invoices. Dates and months follow Pacific time.</li>
     </ul>
   </details>
 </div>
@@ -169,6 +205,16 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
   const S = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => cssv('s' + i));
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const MOTION = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animated = new Set();
+  const animOnce = (id) => { if (!MOTION || animated.has(id)) return false; animated.add(id); return true; };
+
+  // ---------- theme ----------
+  let THEME = null;
+  try { THEME = localStorage.getItem('vd-theme'); } catch (e) {}
+  if (!THEME) THEME = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const applyTheme = () => { document.documentElement.setAttribute('data-theme', THEME); $$('#theme button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.th === THEME))); };
+  applyTheme();
 
   // ---------- formatting ----------
   const money = (v) => { if (v == null || isNaN(v)) return '—'; const a = Math.abs(v), s = v < 0 ? '-' : ''; if (a >= 1e6) return s + '$' + d3.format('.3~f')(a / 1e6) + 'M'; if (a >= 1e4) return s + '$' + d3.format('.0f')(a / 1e3) + 'K'; return s + d3.format('$,.0f')(a); };
@@ -176,6 +222,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
   const money2 = (v) => (v == null || isNaN(v)) ? '—' : d3.format('$,.2f')(v);
   const int = (v) => (v == null || isNaN(v)) ? '—' : d3.format(',')(v);
   const pct = (v) => (v == null || isNaN(v)) ? '—' : d3.format('.1f')(v) + '%';
+  const pct0 = (v) => (v == null || isNaN(v)) ? '—' : d3.format('.0%')(v);
   const sum = (a, f) => d3.sum(a, f);
 
   // ---------- dates (Pacific, as strings YYYY-MM-DD) ----------
@@ -188,7 +235,6 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
   const lastMonths = (n) => { const cur = TODAY.slice(0, 7); return d3.range(-(n - 1), 1).map((i) => addMonths(cur, i)); };
   const pad = (n) => String(n).padStart(2, '0');
 
-  // A period is [from, to] (inclusive date strings) plus a comparison range and labels.
   function periodOf(p) {
     const cur = TODAY.slice(0, 7), day = +TODAY.slice(8, 10);
     if (p === 'this') { const prev = addMonths(cur, -1); const pd = Math.min(day, daysIn(prev)); return { name: monthLong(cur) + ' so far', short: 'this month', from: cur + '-01', to: TODAY, cmpFrom: prev + '-01', cmpTo: prev + '-' + pad(pd), cmpName: 'same days last month', month: cur, prevMonth: prev }; }
@@ -209,63 +255,86 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
         rows.forEach(([color, label, v]) => { const r = document.createElement('div'); r.className = 'vd-tip-r'; const sw = document.createElement('span'); sw.className = 'vd-sw'; if (color) sw.style.background = color; else sw.style.visibility = 'hidden'; const l = document.createElement('span'); l.textContent = label; const x = document.createElement('span'); x.textContent = v; r.append(sw, l, x); parts.push(r); });
         t.replaceChildren(...parts); t.hidden = false;
         const box = el.getBoundingClientRect();
-        let x = ev.clientX - box.left + 12, y = ev.clientY - box.top + 12;
-        if (x + t.offsetWidth > box.width) x = Math.max(0, ev.clientX - box.left - t.offsetWidth - 12);
-        if (y + t.offsetHeight > el.offsetHeight + 30) y = Math.max(0, ev.clientY - box.top - t.offsetHeight - 12);
+        let x = ev.clientX - box.left + 14, y = ev.clientY - box.top + 14;
+        if (x + t.offsetWidth > box.width) x = Math.max(0, ev.clientX - box.left - t.offsetWidth - 14);
+        if (y + t.offsetHeight > el.offsetHeight + 30) y = Math.max(0, ev.clientY - box.top - t.offsetHeight - 14);
         t.style.left = x + 'px'; t.style.top = y + 'px';
       },
       hide() { t.hidden = true; },
     };
   }
+  // A bar whose end away from the baseline is rounded.
+  function barPath(x, y0, w, y1, r) {
+    const up = y1 < y0, h = Math.abs(y1 - y0); r = Math.max(0, Math.min(r, w / 2, h));
+    if (up) return `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z`;
+    return `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 - r}V${y0}Z`;
+  }
+  function hbarPath(x0, y, x1, h, r) { const w = x1 - x0; r = Math.max(0, Math.min(r, h / 2, w)); return `M${x0},${y}H${x1 - r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 - r},${y + h}H${x0}Z`; }
 
   // ---------- charts ----------
   function columns(el, o) {
     el.replaceChildren();
+    const anim = o.animId ? animOnce(o.animId) : false;
     const W = Math.max(240, el.clientWidth), H = o.height || 200;
     const cats = o.cats, series = o.series;
-    const stackPos = cats.map((c) => { let p = 0, n = 0; return series.map((s) => { const v = o.value(c, s.key); if (v >= 0) { const r = [p, p + v]; p += v; return r; } const r = [n + v, n]; n += v; return r; }); });
+    const stackPos = cats.map((c) => { let p = 0, n = 0; return series.map((s) => { const v = o.value(c, s.key) || 0; if (v >= 0) { const r = [p, p + v]; p += v; return r; } const r = [n + v, n]; n += v; return r; }); });
     const lineVals = o.line ? cats.map((c) => o.line.value(c)) : [];
     const ymax = d3.max([d3.max(stackPos.flat(2)) || 0, d3.max(lineVals) || 0]) || 1;
     const ymin = Math.min(0, d3.min(stackPos.flat(2)) || 0);
-    const y0 = d3.scaleLinear().domain([ymin, ymax]).nice(o.ticks || 4);
+    const y0 = d3.scaleLinear().domain([ymin, ymax * (o.latest ? 1.12 : 1)]).nice(o.ticks || 4);
     const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria).attr('height', H);
     let mL = 0;
     if (!o.noAxis) { const probe = svg.append('g').call(d3.axisLeft(y0).ticks(o.ticks || 4).tickFormat(o.fmtAxis)); probe.selectAll('text').each(function () { mL = Math.max(mL, this.getComputedTextLength()); }); probe.remove(); }
-    const m = { t: o.noAxis ? 14 : 6, r: 4, b: o.noXAxis ? 2 : 20, l: o.noAxis ? 0 : mL + 10 };
-    const x = d3.scaleBand().domain(cats).range([m.l, W - m.r]).paddingInner(0.25).paddingOuter(0.05);
+    const m = { t: o.noAxis ? 14 : 8, r: 4, b: o.noXAxis ? 2 : 20, l: o.noAxis ? 0 : mL + 10 };
+    const x = d3.scaleBand().domain(cats).range([m.l, W - m.r]).paddingInner(0.28).paddingOuter(0.05);
     const y = y0.range([H - m.b, m.t]);
     svg.attr('viewBox', `0 0 ${W} ${H}`);
-    if (!o.noAxis) svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(o.ticks || 4).tickSize(-(W - m.l - m.r)).tickFormat(o.fmtAxis)).call((g) => g.select('.domain').remove());
-    else svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--axis)');
-    if (!o.noXAxis) { const every = Math.ceil(cats.length / Math.max(2, Math.floor((W - m.l) / 54))); svg.append('g').attr('transform', `translate(0,${y(0)})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((c, i) => (cats.length - 1 - i) % every === 0 ? o.fmtCat(c) : '')).call((g) => g.selectAll('.tick line').remove()); }
+    if (!o.noAxis) svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(o.ticks || 4).tickSize(-(W - m.l - m.r)).tickFormat(o.fmtAxis)).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick text').attr('x', -6));
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--axis)');
+    if (!o.noXAxis) { const every = Math.ceil(cats.length / Math.max(2, Math.floor((W - m.l) / 54))); svg.append('g').attr('transform', `translate(0,${y(0)})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((c, i) => (cats.length - 1 - i) % every === 0 ? o.fmtCat(c) : '')).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick line').remove()); }
     const tp = tip(el);
+    const groups = [];
     cats.forEach((c, ci) => {
-      const g = svg.append('g');
-      series.forEach((s, si) => {
-        const [a, b] = stackPos[ci][si]; if (b - a <= 0) return;
-        const h = Math.max(0, y(a) - y(b) - (si > 0 ? 1 : 0));
-        g.append('rect').attr('x', x(c)).attr('width', x.bandwidth()).attr('y', y(b)).attr('height', Math.max(h, 0.5)).attr('rx', Math.min(3, x.bandwidth() / 4)).style('fill', s.color);
+      const g = svg.append('g').attr('class', 'vd-bar');
+      groups.push(g);
+      const pos = series.map((s, si) => ({ s, si, a: stackPos[ci][si][0], b: stackPos[ci][si][1] })).filter((d) => d.b - d.a > 0);
+      const topPos = pos.filter((d) => d.b > 0).pop(), botNeg = pos.filter((d) => d.a < 0).pop();
+      pos.forEach((d) => {
+        const isEnd = d === topPos || d === botNeg;
+        const base = d.a >= 0 ? d.a : d.b, tip_ = d.a >= 0 ? d.b : d.a;
+        const gap = (d.a >= 0 && d.a > 0) ? 1 : 0;
+        const yb = y(base) - gap, yt = y(tip_);
+        const p = g.append('path').style('fill', d.s.color);
+        const final = barPath(x(c), yb, x.bandwidth(), yt, isEnd ? Math.min(4, x.bandwidth() / 3) : 0);
+        if (anim) { p.attr('d', barPath(x(c), y(0), x.bandwidth(), y(0) - 0.01, 0)).transition().duration(650).delay(ci * 25).ease(d3.easeCubicOut).attr('d', final); }
+        else p.attr('d', final);
       });
       svg.append('rect').attr('x', x(c) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', 0).attr('height', H).style('fill', 'transparent')
         .on('pointermove', (ev) => {
-          g.style('opacity', 0.85);
-          const rows = series.map((s) => [s.color, s.label, o.fmtVal(o.value(c, s.key))]).filter((r, i) => o.value(c, series[i].key) !== 0 || series.length === 1);
+          groups.forEach((gg) => gg.style('opacity', gg === g ? 1 : 0.35));
+          const rows = series.map((s) => [s.color, s.label, o.fmtVal(o.value(c, s.key))]).filter((r, i) => (o.value(c, series[i].key) || 0) !== 0 || series.length === 1);
           if (o.line) rows.push([o.line.color, o.line.label, o.fmtVal(o.line.value(c))]);
-          if (o.total) rows.push([null, 'Total', o.fmtVal(sum(series, (s) => o.value(c, s.key)))]);
+          if (o.total) rows.push([null, 'Total', o.fmtVal(sum(series, (s) => o.value(c, s.key) || 0))]);
           tp.show(ev, o.fmtTip ? o.fmtTip(c) : c, rows);
         })
-        .on('pointerleave', () => { g.style('opacity', null); tp.hide(); });
+        .on('pointerleave', () => { groups.forEach((gg) => gg.style('opacity', null)); tp.hide(); });
     });
+    if (o.latest && cats.length) {
+      const c = cats[cats.length - 1]; const tot = sum(series, (s) => o.value(c, s.key) || 0); const top = sum(series, (s) => Math.max(0, o.value(c, s.key) || 0));
+      svg.append('text').attr('class', 'vd-latest').attr('x', x(c) + x.bandwidth() / 2).attr('y', y(Math.max(top, o.line ? o.line.value(c) : 0)) - 6).attr('text-anchor', 'end').attr('dx', x.bandwidth() / 2).text((o.fmtLatest || o.fmtVal)(tot)).style('pointer-events', 'none');
+    }
     if (o.line) {
       const pts = cats.map((c, i) => [x(c) + x.bandwidth() / 2, y(lineVals[i])]);
-      svg.append('path').attr('d', d3.line()(pts)).attr('fill', 'none').attr('stroke-width', 2).style('stroke', o.line.color).style('pointer-events', 'none');
-      svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => d[1]).attr('r', 3).style('fill', o.line.color).style('stroke', 'var(--panel)').attr('stroke-width', 1.5).style('pointer-events', 'none');
+      const path = svg.append('path').attr('d', d3.line().curve(d3.curveMonotoneX)(pts)).attr('fill', 'none').attr('stroke-width', 2.5).attr('stroke-linecap', 'round').style('stroke', o.line.color).style('pointer-events', 'none');
+      if (anim) { const L = path.node().getTotalLength(); path.attr('stroke-dasharray', L + ' ' + L).attr('stroke-dashoffset', L).transition().duration(900).delay(200).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => path.attr('stroke-dasharray', null)); }
+      svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => d[1]).attr('r', 3.2).style('fill', o.line.color).style('stroke', 'var(--panel)').attr('stroke-width', 1.5).style('pointer-events', 'none');
     }
   }
 
   function hbars(el, o) {
     el.replaceChildren();
-    const W = Math.max(240, el.clientWidth), rowH = o.rowH || 24, m = { t: 2, r: 6, b: 2 };
+    const anim = o.animId ? animOnce(o.animId) : false;
+    const W = Math.max(240, el.clientWidth), rowH = o.rowH || 25, m = { t: 2, r: 6, b: 2 };
     const cats = o.cats, series = o.series, H = m.t + m.b + Math.max(1, cats.length) * rowH;
     if (!cats.length) return msg(el, o.empty || 'Nothing in this period.');
     const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria).attr('height', H);
@@ -277,24 +346,33 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     probe.remove(); mL = Math.min(mL, W * 0.4);
     svg.attr('viewBox', `0 0 ${W} ${H}`);
     const maxV = d3.max(cats, (c) => sum(series, (s) => Math.max(0, o.value(c, s.key)))) || 1;
-    const x = d3.scaleLinear().domain([0, maxV]).range([mL + 8, W - m.r - mR - 6]);
-    const y = d3.scaleBand().domain(cats).range([m.t, H - m.b]).paddingInner(0.28);
+    const x = d3.scaleLinear().domain([0, maxV]).range([mL + 8, W - m.r - mR - 8]);
+    const y = d3.scaleBand().domain(cats).range([m.t, H - m.b]).paddingInner(0.3);
     const tp = tip(el);
-    cats.forEach((c) => {
-      const g = svg.append('g');
+    const rows = [];
+    cats.forEach((c, ci) => {
+      const g = svg.append('g'); rows.push(g);
+      g.append('rect').attr('x', x(0)).attr('width', x.range()[1] - x(0)).attr('y', y(c)).attr('height', y.bandwidth()).attr('rx', 4).style('fill', 'var(--track)').style('opacity', o.track === false ? 0 : 0.6);
       g.append('text').attr('class', 'vd-axis-label').attr('x', mL).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(lab(c));
-      let p = 0; const bars = g.append('g');
-      series.forEach((s) => { const v = Math.max(0, o.value(c, s.key)); if (!v) return; bars.append('rect').attr('x', x(p) + (p > 0 ? 1 : 0)).attr('width', Math.max(1, x(p + v) - x(p) - (p > 0 ? 1 : 0))).attr('y', y(c)).attr('height', y.bandwidth()).attr('rx', 3).style('fill', o.colorFor ? o.colorFor(c, s) : s.color); p += v; });
-      g.append('text').attr('class', 'vd-val').attr('x', x(Math.max(0, p)) + 5).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').text(valText(c));
-      g.append('rect').attr('x', 0).attr('width', W).attr('y', y(c) - y.step() * 0.14).attr('height', y.step()).style('fill', 'transparent')
-        .on('pointermove', (ev) => { bars.style('opacity', 0.85); const rows = series.map((s) => [o.colorFor ? o.colorFor(c, s) : s.color, s.label, o.fmtVal(o.value(c, s.key))]); if (series.length > 1) rows.push([null, 'Total', o.fmtVal(sum(series, (s) => o.value(c, s.key)))]); tp.show(ev, lab(c), rows.concat(o.extra ? o.extra(c) : [])); })
-        .on('pointerleave', () => { bars.style('opacity', null); tp.hide(); });
+      let p = 0; const segs = series.map((s) => ({ s, v: Math.max(0, o.value(c, s.key)) })).filter((d) => d.v);
+      segs.forEach((d, i) => {
+        const x0 = x(p) + (p > 0 ? 1 : 0), x1 = Math.max(x0 + 1, x(p + d.v));
+        const final = hbarPath(x0, y(c), x1, y.bandwidth(), i === segs.length - 1 ? 4 : 0);
+        const pth = g.append('path').style('fill', o.colorFor ? o.colorFor(c, d.s) : d.s.color);
+        if (anim) pth.attr('d', hbarPath(x0, y(c), x0 + 0.01, y.bandwidth(), 0)).transition().duration(600).delay(ci * 40 + i * 60).ease(d3.easeCubicOut).attr('d', final);
+        else pth.attr('d', final);
+        p += d.v;
+      });
+      g.append('text').attr('class', 'vd-val').attr('x', x(Math.max(0, p)) + 6).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').text(valText(c));
+      svg.append('rect').attr('x', 0).attr('width', W).attr('y', y(c) - y.step() * 0.15).attr('height', y.step()).style('fill', 'transparent')
+        .on('pointermove', (ev) => { rows.forEach((r) => r.style('opacity', r === g ? 1 : 0.45)); const tr = series.map((s) => [o.colorFor ? o.colorFor(c, s) : s.color, s.label, o.fmtVal(o.value(c, s.key))]); if (series.length > 1) tr.push([null, 'Total', o.fmtVal(sum(series, (s) => o.value(c, s.key)))]); tp.show(ev, lab(c), tr.concat(o.extra ? o.extra(c) : [])); })
+        .on('pointerleave', () => { rows.forEach((r) => r.style('opacity', null)); tp.hide(); });
     });
   }
 
-  // Running-total lines by day of month: [{label, color, dash, values:[v_day1..]}]
   function cumLines(el, o) {
     el.replaceChildren();
+    const anim = o.animId ? animOnce(o.animId) : false;
     const W = Math.max(240, el.clientWidth), H = o.height || 200;
     const days = d3.max(o.series, (s) => s.days) || 31;
     const ymax = d3.max(o.series, (s) => d3.max(s.values)) || 1;
@@ -302,18 +380,24 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria).attr('height', H);
     const probe = svg.append('g').call(d3.axisLeft(y0).ticks(4).tickFormat(o.fmtAxis));
     let mL = 0; probe.selectAll('text').each(function () { mL = Math.max(mL, this.getComputedTextLength()); }); probe.remove();
-    const m = { t: 8, r: 10, b: 20, l: mL + 10 };
+    const m = { t: 10, r: 12, b: 20, l: mL + 10 };
     const x = d3.scaleLinear().domain([1, days]).range([m.l, W - m.r]);
     const y = y0.range([H - m.b, m.t]);
     svg.attr('viewBox', `0 0 ${W} ${H}`);
-    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(o.fmtAxis)).call((g) => g.select('.domain').remove());
-    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.min(8, Math.floor(W / 60))).tickFormat((d) => 'Day ' + d).tickSizeOuter(0)).call((g) => g.selectAll('.tick line').remove());
-    o.series.forEach((s) => {
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(o.fmtAxis)).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick text').attr('x', -6));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.min(8, Math.floor(W / 60))).tickFormat((d) => 'Day ' + d).tickSizeOuter(0)).call((g) => g.select('.domain').style('stroke', 'var(--axis)')).call((g) => g.selectAll('.tick line').remove());
+    const gid = 'g' + Math.random().toString(36).slice(2);
+    const grad = svg.append('defs').append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+    grad.append('stop').attr('offset', '0%').style('stop-color', o.series[0].color).style('stop-opacity', 0.22);
+    grad.append('stop').attr('offset', '100%').style('stop-color', o.series[0].color).style('stop-opacity', 0);
+    o.series.slice().reverse().forEach((s) => {
       const pts = s.values.map((v, i) => [x(i + 1), y(v)]);
-      svg.append('path').attr('d', d3.line()(pts)).attr('fill', 'none').attr('stroke-width', 2).attr('stroke-dasharray', s.dash ? '5 4' : null).style('stroke', s.color);
-      if (!s.dash && pts.length) { const last = pts[pts.length - 1]; svg.append('circle').attr('cx', last[0]).attr('cy', last[1]).attr('r', 3.5).style('fill', s.color).style('stroke', 'var(--panel)').attr('stroke-width', 1.5); }
+      if (!s.dash && pts.length > 1) svg.append('path').attr('d', d3.area().x((d) => d[0]).y0(y(0)).y1((d) => d[1]).curve(d3.curveMonotoneX)(pts)).style('fill', `url(#${gid})`);
+      const path = svg.append('path').attr('d', d3.line().curve(d3.curveMonotoneX)(pts)).attr('fill', 'none').attr('stroke-width', s.dash ? 2 : 2.75).attr('stroke-linecap', 'round').attr('stroke-dasharray', s.dash ? '5 4' : null).style('stroke', s.color).style('opacity', s.dash ? 0.7 : 1);
+      if (anim && !s.dash) { const L = path.node().getTotalLength(); path.attr('stroke-dasharray', L + ' ' + L).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => path.attr('stroke-dasharray', null)); }
+      if (!s.dash && pts.length) { const last = pts[pts.length - 1]; svg.append('circle').attr('cx', last[0]).attr('cy', last[1]).attr('r', 4).style('fill', s.color).style('stroke', 'var(--panel)').attr('stroke-width', 2); svg.append('text').attr('class', 'vd-latest').attr('x', last[0]).attr('y', last[1] - 9).attr('text-anchor', last[0] > W - 60 ? 'end' : 'middle').text(o.fmtLatest ? o.fmtLatest(s.values[s.values.length - 1]) : o.fmtVal(s.values[s.values.length - 1])); }
     });
-    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--axis)').style('opacity', 0);
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--muted)').style('stroke-dasharray', '2 3').style('opacity', 0);
     const tp = tip(el);
     svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', 0).attr('height', H).style('fill', 'transparent')
       .on('pointermove', (ev) => {
@@ -324,6 +408,37 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
       .on('pointerleave', () => { rule.style('opacity', 0); tp.hide(); });
   }
 
+  function sparkline(el, vals, color) {
+    const W = Math.max(100, el.clientWidth), H = 26;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('aria-hidden', 'true');
+    const x = d3.scaleLinear().domain([0, vals.length - 1]).range([2, W - 4]);
+    const lo = Math.min(0, d3.min(vals)), hi = d3.max(vals) || 1;
+    const y = d3.scaleLinear().domain([lo, hi]).range([H - 2, 3]);
+    const gid = 's' + Math.random().toString(36).slice(2);
+    const grad = svg.append('defs').append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+    grad.append('stop').attr('offset', '0%').style('stop-color', color).style('stop-opacity', 0.28);
+    grad.append('stop').attr('offset', '100%').style('stop-color', color).style('stop-opacity', 0);
+    svg.append('path').attr('d', d3.area().x((d, i) => x(i)).y0(H).y1((d) => y(d)).curve(d3.curveMonotoneX)(vals)).style('fill', `url(#${gid})`);
+    svg.append('path').attr('d', d3.line().x((d, i) => x(i)).y((d) => y(d)).curve(d3.curveMonotoneX)(vals)).attr('fill', 'none').attr('stroke-width', 1.75).style('stroke', color);
+    svg.append('circle').attr('cx', x(vals.length - 1)).attr('cy', y(vals[vals.length - 1])).attr('r', 2.5).style('fill', color);
+  }
+
+  function ring(parent, o) {
+    const box = document.createElement('div'); box.className = 'vd-ring'; parent.appendChild(box);
+    const R = 46, T = 9, size = (R + 2) * 2;
+    const svg = d3.select(box).append('svg').attr('width', size).attr('height', size).attr('role', 'img').attr('aria-label', o.label + ': ' + pct0(o.value));
+    const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
+    const arc = d3.arc().innerRadius(R - T).outerRadius(R).cornerRadius(T / 2).startAngle(0);
+    g.append('path').attr('d', arc({ endAngle: 2 * Math.PI })).style('fill', 'var(--track)');
+    const fg = g.append('path').style('fill', o.color);
+    const end = 2 * Math.PI * Math.max(0, Math.min(1, o.value || 0));
+    if (o.anim) fg.transition().duration(900).ease(d3.easeCubicOut).attrTween('d', () => (t) => arc({ endAngle: end * t }));
+    else fg.attr('d', arc({ endAngle: end }));
+    g.append('text').attr('class', 'vd-ring-v').attr('text-anchor', 'middle').attr('dy', '0.1em').text(pct0(o.value));
+    g.append('text').attr('class', 'vd-ring-s').attr('text-anchor', 'middle').attr('dy', '1.6em').text(o.small);
+    const p = document.createElement('p'); p.textContent = o.label; const s = document.createElement('small'); s.textContent = o.note; box.append(p, s);
+  }
+
   function mults(el, items) {
     el.replaceChildren();
     items.forEach((it) => {
@@ -331,7 +446,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
       const h = document.createElement('h4'); const t = document.createElement('b'); t.textContent = it.title; const v = document.createElement('span'); v.textContent = it.note; h.append(t, v);
       const c = document.createElement('div'); c.className = 'vd-chart'; c.style.minHeight = '70px';
       box.append(h, c); el.appendChild(box);
-      columns(c, { cats: it.cats, series: [{ key: 'v', label: it.title, color: it.color }], value: it.value, height: 70, noAxis: true, noXAxis: true, fmtVal: it.fmtVal, fmtTip: monthName, aria: it.title + ' per month' });
+      columns(c, { cats: it.cats, series: [{ key: 'v', label: it.title, color: it.color }], value: it.value, height: 70, noAxis: true, noXAxis: true, fmtVal: it.fmtVal, fmtTip: monthName, aria: it.title + ' per month', animId: it.animId });
     });
   }
 
@@ -349,16 +464,18 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
   const STATUS = [{ key: 'Scheduled', label: 'Scheduled', color: S[0] }, { key: 'Partial', label: 'Partially paid', color: S[1] }, { key: 'Sent', label: 'Sent', color: S[2] }, { key: 'Overdue', label: 'Overdue', color: cssv('critical') }];
   const TIMING = ['Past due', 'Due in 30 days', 'Due later', 'No due date'];
   const COACH = [{ key: 'Onboarding', label: 'Onboarding', color: S[2] }, { key: 'Active Client', label: 'Active', color: S[0] }, { key: 'On Hold', label: 'On hold', color: S[1] }, { key: 'Wrapping Up', label: 'Wrapping up', color: S[3] }];
+  const FUNNEL = ['Lead', 'Call booked', 'Call held', 'Contract sent', 'Signed', 'Paid'];
+  const funnelStep = (f) => { const n = parseInt(f, 10); return isNaN(n) ? 1 : n; };
 
-  function prepare() {
-    R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu) };
-    TODAY = D.today;
-  }
+  function prepare() { R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu) }; TODAY = D.today; }
   const leadsIn = (f, t) => R.opp.filter((r) => inRange(r.lead_date, f, t));
   const signedIn = (f, t) => R.opp.filter((r) => inRange(r.signed_date, f, t));
   const payIn = (f, t) => R.tx.filter((r) => inRange(r.date, f, t));
   const wuIn = (f, t) => R.wu.filter((r) => inRange(r.date, f, t));
   const countBy = (rows, f) => d3.rollup(rows, (v) => v.length, f);
+  function monthly(rows, dateKey, months, valFn) { const m = new Map(months.map((k) => [k, 0])); rows.forEach((r) => { const d = r[dateKey]; if (!d) return; const k = d.slice(0, 7); if (m.has(k)) m.set(k, m.get(k) + (valFn ? valFn(r) : 1)); }); return m; }
+  function cumulative(rows, dateKey, ym, uptoDay, valFn) { const days = uptoDay || daysIn(ym); const per = new Array(days).fill(0); rows.forEach((r) => { const d = r[dateKey]; if (!d || d.slice(0, 7) !== ym) return; const i = +d.slice(8, 10) - 1; if (i < days) per[i] += valFn ? valFn(r) : 1; }); let run = 0; return per.map((v) => (run += v)); }
+  const soFar = (ym) => monthName(ym) + (ym === TODAY.slice(0, 7) ? ' (so far)' : '');
 
   // ---------- tiles ----------
   function tile(parent, o) {
@@ -367,58 +484,63 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     const n = document.createElement('span'); n.className = 'vd-num'; n.textContent = o.value;
     const note = document.createElement('p'); note.className = 'vd-note';
     if (o.delta != null) {
-      const s = document.createElement('span'); const up = o.delta >= 0; s.className = (up === (o.goodUp !== false)) ? 'vd-up' : 'vd-down';
+      const s = document.createElement('span'); const up = o.delta >= 0; s.className = up ? 'vd-up' : 'vd-down';
       s.textContent = (up ? '▲ ' : '▼ ') + o.deltaText; note.append(s, document.createTextNode(' ' + o.vs));
     } else note.textContent = o.note || '';
-    c.append(l, n, note); parent.appendChild(c);
+    c.append(l, n, note);
+    if (o.spark) { const sp = document.createElement('div'); sp.className = 'vd-spark'; sp.title = 'Last 12 months'; c.appendChild(sp); parent.appendChild(c); sparkline(sp, o.spark, o.sparkColor || S[0]); }
+    else parent.appendChild(c);
   }
-  function deltaInfo(now, then, fmt) {
-    if (then == null) return {};
-    const diff = now - then;
-    const rel = then ? Math.abs(diff / then) : null;
-    return { delta: diff, deltaText: rel != null ? d3.format('.0%')(rel) : fmt(Math.abs(diff)) };
-  }
+  function deltaInfo(now, then, fmt) { if (then == null) return {}; const diff = now - then; const rel = then ? Math.abs(diff / then) : null; return { delta: diff, deltaText: rel != null ? d3.format('.0%')(rel) : fmt(Math.abs(diff)) }; }
 
   function renderTiles(P) {
     const el = $('#tiles'); el.replaceChildren();
-    const has = !!P.from;
-    const n = (rows) => rows.length;
-    const leads = n(leadsIn(P.from, P.to)), leadsC = has ? n(leadsIn(P.cmpFrom, P.cmpTo)) : null;
-    const signed = n(signedIn(P.from, P.to)), signedC = has ? n(signedIn(P.cmpFrom, P.cmpTo)) : null;
+    const has = !!P.from, m12 = lastMonths(12);
+    const leads = leadsIn(P.from, P.to).length, leadsC = has ? leadsIn(P.cmpFrom, P.cmpTo).length : null;
+    const signed = signedIn(P.from, P.to).length, signedC = has ? signedIn(P.cmpFrom, P.cmpTo).length : null;
     const paid = sum(payIn(P.from, P.to), (r) => r.amount), paidC = has ? sum(payIn(P.cmpFrom, P.cmpTo), (r) => r.amount) : null;
     const wus = wuIn(P.from, P.to), wusC = has ? wuIn(P.cmpFrom, P.cmpTo) : null;
-    const raised = wus.filter((r) => r.pct > 0).length;
     const pctRows = wus.filter((r) => r.pct != null);
     const vs = has ? 'vs ' + P.cmpName : '';
-    tile(el, { label: 'New leads · ' + P.short, value: int(leads), vs, ...deltaInfo(leads, leadsC, int), note: 'By opportunity date' });
-    tile(el, { label: 'Clients signed · ' + P.short, value: int(signed), vs, ...deltaInfo(signed, signedC, int), note: 'By signed date' });
-    tile(el, { label: 'Payments · ' + P.short, value: money2(paid), money: true, vs, ...deltaInfo(paid, paidC, money0), note: 'Net of refunds' });
-    tile(el, { label: 'Wrap-ups · ' + P.short, value: int(wus.length), vs, ...deltaInfo(wus.length, wusC ? wusC.length : null, int), note: int(raised) + ' with a raise' });
-    tile(el, { label: 'Avg raise · ' + P.short, value: pctRows.length ? pct(d3.mean(pctRows, (r) => r.pct)) : '—', note: int(pctRows.length) + ' wrap-ups with a % recorded' });
+    const spark = (rows, key, fn) => Array.from(monthly(rows, key, m12, fn).values());
+    const avgSpark = m12.map((m) => { const v = R.wu.filter((r) => r.date && r.date.slice(0, 7) === m && r.pct != null); return v.length ? d3.mean(v, (r) => r.pct) : 0; });
+    tile(el, { label: 'New leads', value: int(leads), vs, ...deltaInfo(leads, leadsC, int), note: 'By opportunity date', spark: spark(R.opp, 'lead_date'), sparkColor: S[0] });
+    tile(el, { label: 'Clients signed', value: int(signed), vs, ...deltaInfo(signed, signedC, int), note: 'By signed date', spark: spark(R.opp, 'signed_date'), sparkColor: S[2] });
+    tile(el, { label: 'Payments', value: money2(paid), money: true, vs, ...deltaInfo(paid, paidC, money0), note: 'Net of refunds', spark: spark(R.tx, 'date', (r) => r.amount), sparkColor: S[1] });
+    tile(el, { label: 'Wrap-ups', value: int(wus.length), vs, ...deltaInfo(wus.length, wusC ? wusC.length : null, int), note: int(wus.filter((r) => r.pct > 0).length) + ' with a raise', spark: spark(R.wu, 'date'), sparkColor: S[6] });
+    tile(el, { label: 'Avg raise', value: pctRows.length ? pct(d3.mean(pctRows, (r) => r.pct)) : '—', note: int(pctRows.length) + ' wrap-ups with a % recorded', spark: avgSpark, sparkColor: S[6] });
     const stage = countBy(R.opp, (r) => r.stage);
-    tile(el, { label: 'Current clients', value: int(sum(CURRENT, (s) => stage.get(s) || 0)), note: 'Onboarding, active or on hold' });
+    const cur = sum(CURRENT, (s) => stage.get(s) || 0);
+    tile(el, { label: 'Current clients', value: int(cur), note: 'Onboarding, active or on hold' });
     tile(el, { label: 'Offboarding', value: int(stage.get('Offboarding') || 0), note: 'Right now' });
     const toCollect = sum(R.inv, (r) => r.unpaid), pastDue = sum(R.inv.filter((r) => r.due && r.due < TODAY), (r) => r.unpaid);
     tile(el, { label: 'Still to collect', value: money2(toCollect), money: true, note: money0(pastDue) + ' past due' });
-    $('#lede').replaceChildren(...[['Right now: ', null], [int(sum(CURRENT, (s) => stage.get(s) || 0)), 'b'], [' current clients and ', null], [money0(toCollect), 'b'], [' still to collect. ' + P.name + ': ', null], [int(leads), 'b'], [' new leads, ', null], [int(signed), 'b'], [' clients signed, ', null], [money0(paid), 'b'], [' received.', null]].map(([t, tag]) => { if (!tag) return document.createTextNode(t); const b = document.createElement('b'); b.textContent = t; return b; }));
+    $('#lede').replaceChildren(...[[int(cur), 'b'], [' current clients · ', null], [money0(toCollect), 'b'], [' to collect · ' + P.name + ': ', null], [int(leads), 'b'], [' leads, ', null], [int(signed), 'b'], [' signed, ', null], [money0(paid), 'b'], [' received', null]].map(([t, tag]) => { if (!tag) return document.createTextNode(t); const b = document.createElement('b'); b.textContent = t; return b; }));
     $$('.p-name').forEach((e) => { e.textContent = P.name; });
   }
 
   // ---------- tabs ----------
-  function monthly(rows, dateKey, months, valFn) { const m = new Map(months.map((k) => [k, 0])); rows.forEach((r) => { const d = r[dateKey]; if (!d) return; const k = d.slice(0, 7); if (m.has(k)) m.set(k, m.get(k) + (valFn ? valFn(r) : 1)); }); return m; }
-  function cumulative(rows, dateKey, ym, uptoDay, valFn) { const days = uptoDay || daysIn(ym); const per = new Array(days).fill(0); rows.forEach((r) => { const d = r[dateKey]; if (!d || d.slice(0, 7) !== ym) return; const i = +d.slice(8, 10) - 1; if (i < days) per[i] += valFn ? valFn(r) : 1; }); let run = 0; return per.map((v) => (run += v)); }
-  const soFar = (ym) => monthName(ym) + (ym === TODAY.slice(0, 7) ? ' (so far)' : '');
-
-  function renderOverview() {
+  function renderOverview(P) {
     const m12 = lastMonths(12);
     const lm = monthly(R.opp, 'lead_date', m12), sm = monthly(R.opp, 'signed_date', m12);
     legend($('#o-leads-l'), [[S[0], 'New leads'], [S[1], 'Clients signed', 'line']]);
-    columns($('#o-leads'), { cats: m12, series: [{ key: 'l', label: 'New leads', color: S[0] }], value: (m) => lm.get(m), line: { label: 'Clients signed', color: S[1], value: (m) => sm.get(m) }, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: soFar, aria: 'New leads and clients signed per month' });
+    columns($('#o-leads'), { cats: m12, series: [{ key: 'l', label: 'New leads', color: S[0] }], value: (m) => lm.get(m), line: { label: 'Clients signed', color: S[1], value: (m) => sm.get(m) }, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: soFar, latest: true, animId: 'o-leads', aria: 'New leads and clients signed per month' });
     const pm = new Map(); payIn(m12[0] + '-01', null).forEach((r) => { const k = r.date.slice(0, 7) + '|' + payGroup(r.type); pm.set(k, (pm.get(k) || 0) + r.amount); });
     legend($('#o-pay-l'), PAY.map((s) => [s.color, s.label]));
-    columns($('#o-pay'), { cats: m12, series: PAY, value: (m, k) => pm.get(m + '|' + k) || 0, total: true, fmtAxis: money, fmtVal: money2, fmtCat: monthShort, fmtTip: soFar, aria: 'Payments per month by type' });
+    columns($('#o-pay'), { cats: m12, series: PAY, value: (m, k) => pm.get(m + '|' + k) || 0, total: true, fmtAxis: money, fmtVal: money2, fmtLatest: money, fmtCat: monthShort, fmtTip: soFar, latest: true, animId: 'o-pay', aria: 'Payments per month by type' });
+    const rows = leadsIn(P.from, P.to);
+    const steps = FUNNEL.map((label, i) => ({ label, n: rows.filter((r) => funnelStep(r.funnel) >= i + 1).length }));
+    hbars($('#o-funnel'), { cats: steps.map((s) => s.label), series: [{ key: 'n', label: 'Leads', color: S[0] }], value: (c) => steps.find((s) => s.label === c).n, fmtVal: int, rowH: 27, animId: 'o-funnel', colorFor: (c) => { const i = FUNNEL.indexOf(c); return `color-mix(in srgb, var(--s1) ${100 - i * 11}%, var(--s3))`; }, fmtLabel: (c) => { const i = FUNNEL.indexOf(c); const n = steps[i].n; return int(n) + (i ? ' · ' + pct0(steps[0].n ? n / steps[0].n : 0) : ''); }, extra: (c) => { const i = FUNNEL.indexOf(c); return i ? [[null, 'From previous step', pct0(steps[i - 1].n ? steps[i].n / steps[i - 1].n : 0)], [null, 'Of all leads', pct0(steps[0].n ? steps[i].n / steps[0].n : 0)]] : []; }, aria: 'Sales funnel for leads in the period', empty: 'No leads in this period.' });
+    const ringsEl = $('#o-rings'); ringsEl.replaceChildren();
+    const anim = animOnce('o-rings');
+    const won = rows.filter((r) => CLIENT.includes(r.stage)).length;
+    const wus = wuIn(P.from, P.to); const raised = wus.filter((r) => r.pct > 0).length;
+    const callsHeld = rows.filter((r) => funnelStep(r.funnel) >= 3).length;
+    ring(ringsEl, { label: 'Lead to client', value: rows.length ? won / rows.length : 0, small: int(won) + ' of ' + int(rows.length), note: 'New leads now in a client stage', color: S[2], anim });
+    ring(ringsEl, { label: 'Call to client', value: callsHeld ? won / callsHeld : 0, small: int(won) + ' of ' + int(callsHeld), note: 'Of leads whose call was held', color: S[0], anim });
+    ring(ringsEl, { label: 'Raise rate', value: wus.length ? raised / wus.length : 0, small: int(raised) + ' of ' + int(wus.length), note: 'Wrap-ups with a year-1 raise', color: cssv('gold'), anim });
     const st = countBy(R.opp, (r) => r.stage); const cats = Array.from(st.keys()).sort((a, b) => ord(a) - ord(b));
-    hbars($('#o-stages'), { cats, series: [{ key: 'n', label: 'Opportunities', color: S[0] }], value: (c) => st.get(c), fmtVal: int, colorFor: (c) => CLIENT.includes(c) && c !== 'Past Client' ? S[0] : cssv('muted-mark'), aria: 'Opportunities by stage' });
+    hbars($('#o-stages'), { cats, series: [{ key: 'n', label: 'Opportunities', color: S[0] }], value: (c) => st.get(c), fmtVal: int, rowH: 22, animId: 'o-stages', colorFor: (c) => CLIENT.includes(c) && c !== 'Past Client' ? S[0] : cssv('muted-mark'), aria: 'Opportunities by stage' });
   }
 
   function cumMonths(P) { return P.from ? [P.month, P.prevMonth] : [TODAY.slice(0, 7), addMonths(TODAY.slice(0, 7), -1)]; }
@@ -428,19 +550,19 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     const va = cumulative(R.opp, 'lead_date', a, isCur ? +TODAY.slice(8, 10) : null), vb = cumulative(R.opp, 'lead_date', b);
     $('#l-cum-t').textContent = 'New leads, day by day: ' + monthName(a) + ' vs ' + monthName(b);
     legend($('#l-cum-l'), [[S[0], soFar(a), 'line'], [S[0], monthName(b), 'dash']]);
-    cumLines($('#l-cum'), { series: [{ label: soFar(a), color: S[0], values: va, days: va.length }, { label: monthName(b), color: S[0], dash: true, values: vb, days: vb.length }], fmtAxis: d3.format(','), fmtVal: int, aria: 'Running total of new leads by day' });
+    cumLines($('#l-cum'), { series: [{ label: soFar(a), color: S[0], values: va, days: va.length }, { label: monthName(b), color: S[0], dash: true, values: vb, days: vb.length }], fmtAxis: d3.format(','), fmtVal: int, animId: 'l-cum', aria: 'Running total of new leads by day' });
     const rows = leadsIn(P.from, P.to);
     const st = countBy(rows, (r) => r.stage); const sc = Array.from(st.keys()).sort((x, y) => ord(x) - ord(y));
-    hbars($('#l-status'), { cats: sc, series: [{ key: 'n', label: 'Leads', color: S[0] }], value: (c) => st.get(c), fmtVal: int, colorFor: (c) => CLIENT.includes(c) ? S[2] : c === 'Lost' ? cssv('muted-mark') : S[0], fmtLabel: (c) => int(st.get(c)) + ' · ' + d3.format('.0%')(st.get(c) / rows.length), aria: 'Leads in the period by current stage' });
+    hbars($('#l-status'), { cats: sc, series: [{ key: 'n', label: 'Leads', color: S[0] }], value: (c) => st.get(c), fmtVal: int, animId: 'l-status', colorFor: (c) => CLIENT.includes(c) ? S[2] : c === 'Lost' ? cssv('muted-mark') : S[0], fmtLabel: (c) => int(st.get(c)) + ' · ' + pct0(st.get(c) / rows.length), aria: 'Leads in the period by current stage' });
     const bySrc = d3.rollup(rows, (v) => ({ leads: v.length, won: v.filter((r) => CLIENT.includes(r.stage)).length }), (r) => r.source);
     const top = Array.from(bySrc.entries()).sort((x, y) => y[1].leads - x[1].leads);
     const shown = top.slice(0, 10), rest = top.slice(10);
     const srcRows = new Map(shown); if (rest.length) srcRows.set('Other (' + rest.length + ')', { leads: sum(rest, (e) => e[1].leads), won: sum(rest, (e) => e[1].won) });
     legend($('#l-src-l'), [[S[2], 'Became clients'], [S[0], 'Not (yet) clients']]);
-    hbars($('#l-src'), { cats: Array.from(srcRows.keys()), series: [{ key: 'won', label: 'Became clients', color: S[2] }, { key: 'rest', label: 'Not (yet) clients', color: S[0] }], value: (c, k) => { const v = srcRows.get(c); return k === 'won' ? v.won : v.leads - v.won; }, fmtVal: int, fmtLabel: (c) => { const v = srcRows.get(c); return int(v.leads) + (v.won ? ' · ' + int(v.won) + ' won' : ''); }, aria: 'Leads by source and how many became clients' });
+    hbars($('#l-src'), { cats: Array.from(srcRows.keys()), series: [{ key: 'won', label: 'Became clients', color: S[2] }, { key: 'rest', label: 'Not (yet) clients', color: S[0] }], value: (c, k) => { const v = srcRows.get(c); return k === 'won' ? v.won : v.leads - v.won; }, fmtVal: int, animId: 'l-src', fmtLabel: (c) => { const v = srcRows.get(c); return int(v.leads) + (v.won ? ' · ' + int(v.won) + ' won' : ''); }, aria: 'Leads by source and how many became clients' });
     const m12 = lastMonths(12); const last12 = R.opp.filter((r) => r.lead_date && r.lead_date >= m12[0] + '-01');
     const srcTot = Array.from(d3.rollup(last12, (v) => v.length, (r) => r.source).entries()).sort((x, y) => y[1] - x[1]).slice(0, 12);
-    mults($('#l-mults'), srcTot.map(([src, tot], i) => { const mm = monthly(last12.filter((r) => r.source === src), 'lead_date', m12); return { title: src, note: int(tot) + ' in 12 mo', cats: m12, value: (m) => mm.get(m), color: S[i % 8], fmtVal: int }; }));
+    mults($('#l-mults'), srcTot.map(([src, tot], i) => { const mm = monthly(last12.filter((r) => r.source === src), 'lead_date', m12); return { title: src, note: int(tot) + ' in 12 mo', cats: m12, value: (m) => mm.get(m), color: S[i % 8], fmtVal: int, animId: 'l-m' + i }; }));
   }
 
   function renderPayments(P) {
@@ -449,47 +571,48 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
     const va = cumulative(R.tx, 'date', a, isCur ? +TODAY.slice(8, 10) : null, amt), vb = cumulative(R.tx, 'date', b, null, amt);
     $('#p-cum-t').textContent = 'Payments, day by day: ' + monthName(a) + ' vs ' + monthName(b);
     legend($('#p-cum-l'), [[S[1], soFar(a), 'line'], [S[1], monthName(b), 'dash']]);
-    cumLines($('#p-cum'), { series: [{ label: soFar(a), color: S[1], values: va, days: va.length }, { label: monthName(b), color: S[1], dash: true, values: vb, days: vb.length }], fmtAxis: money, fmtVal: money2, aria: 'Running total of payments by day' });
+    cumLines($('#p-cum'), { series: [{ label: soFar(a), color: S[1], values: va, days: va.length }, { label: monthName(b), color: S[1], dash: true, values: vb, days: vb.length }], fmtAxis: money, fmtVal: money2, fmtLatest: money, animId: 'p-cum', aria: 'Running total of payments by day' });
     const rows = payIn(P.from, P.to);
     const bt = d3.rollup(rows, (v) => ({ amount: sum(v, amt), n: v.length }), (r) => r.type);
     const tc = PAYT.filter((t) => bt.has(t)).concat(Array.from(bt.keys()).filter((t) => !PAYT.includes(t)));
-    hbars($('#p-type'), { cats: tc, series: [{ key: 'a', label: 'Received', color: S[1] }], value: (c) => bt.get(c).amount, fmtVal: money2, colorFor: (c) => c === 'Refund' ? cssv('critical') : S[1], extra: (c) => [[null, 'Payments', int(bt.get(c).n)]], aria: 'Payments by type in the period' });
-    const recv = new Map(); R.inv.forEach((r) => { const t = !r.due ? 'No due date' : r.due < TODAY ? 'Past due' : r.due <= d3.utcFormat('%Y-%m-%d')(d3.utcDay.offset(new Date(TODAY + 'T00:00:00Z'), 30)) ? 'Due in 30 days' : 'Due later'; const k = t + '|' + r.status; recv.set(k, (recv.get(k) || 0) + r.unpaid); });
+    hbars($('#p-type'), { cats: tc, series: [{ key: 'a', label: 'Received', color: S[1] }], value: (c) => bt.get(c).amount, fmtVal: money2, animId: 'p-type', colorFor: (c) => c === 'Refund' ? cssv('critical') : S[1], extra: (c) => [[null, 'Payments', int(bt.get(c).n)]], aria: 'Payments by type in the period' });
+    const in30 = d3.utcFormat('%Y-%m-%d')(d3.utcDay.offset(new Date(TODAY + 'T00:00:00Z'), 30));
+    const recv = new Map(); R.inv.forEach((r) => { const t = !r.due ? 'No due date' : r.due < TODAY ? 'Past due' : r.due <= in30 ? 'Due in 30 days' : 'Due later'; const k = t + '|' + r.status; recv.set(k, (recv.get(k) || 0) + r.unpaid); });
     legend($('#p-recv-l'), STATUS.map((s) => [s.color, s.label]));
-    hbars($('#p-recv'), { cats: TIMING, series: STATUS, value: (t, s) => recv.get(t + '|' + s) || 0, fmtVal: money2, aria: 'Still to collect by due timing and status', empty: 'Nothing outstanding.' });
+    hbars($('#p-recv'), { cats: TIMING, series: STATUS, value: (t, s) => recv.get(t + '|' + s) || 0, fmtVal: money2, animId: 'p-recv', aria: 'Still to collect by due timing and status', empty: 'Nothing outstanding.' });
     const m24 = lastMonths(24); const pm = new Map(); payIn(m24[0] + '-01', null).forEach((r) => { const k = r.date.slice(0, 7) + '|' + payGroup(r.type); pm.set(k, (pm.get(k) || 0) + r.amount); });
     legend($('#p-month-l'), PAY.map((s) => [s.color, s.label]));
-    columns($('#p-month'), { cats: m24, series: PAY, value: (m, k) => pm.get(m + '|' + k) || 0, total: true, fmtAxis: money, fmtVal: money2, fmtCat: monthShort, fmtTip: soFar, aria: 'Payments per month by type, 24 months' });
+    columns($('#p-month'), { cats: m24, series: PAY, value: (m, k) => pm.get(m + '|' + k) || 0, total: true, fmtAxis: money, fmtVal: money2, fmtLatest: money, fmtCat: monthShort, fmtTip: soFar, latest: true, animId: 'p-month', aria: 'Payments per month by type, 24 months' });
     const m12 = lastMonths(12);
-    mults($('#p-mults'), PAY.map((s) => { const mm = monthly(R.tx.filter((r) => payGroup(r.type) === s.key), 'date', m12, amt); return { title: s.label, note: money0(sum(Array.from(mm.values()))) + ' in 12 mo', cats: m12, value: (m) => mm.get(m), color: s.color, fmtVal: money2 }; }));
+    mults($('#p-mults'), PAY.map((s, i) => { const mm = monthly(R.tx.filter((r) => payGroup(r.type) === s.key), 'date', m12, amt); return { title: s.label, note: money0(sum(Array.from(mm.values()))) + ' in 12 mo', cats: m12, value: (m) => mm.get(m), color: s.color, fmtVal: money2, animId: 'p-m' + i }; }));
   }
 
   function renderClients(P) {
     const st = countBy(R.opp, (r) => r.stage);
-    hbars($('#c-status'), { cats: CLIENT.filter((s) => st.has(s)), series: [{ key: 'n', label: 'Clients', color: S[0] }], value: (c) => st.get(c), fmtVal: int, colorFor: (c) => c === 'Past Client' ? cssv('muted-mark') : S[0], aria: 'Clients by status' });
+    hbars($('#c-status'), { cats: CLIENT.filter((s) => st.has(s)), series: [{ key: 'n', label: 'Clients', color: S[0] }], value: (c) => st.get(c), fmtVal: int, animId: 'c-status', colorFor: (c) => c === 'Past Client' ? cssv('muted-mark') : S[0], aria: 'Clients by status' });
     const cur = R.opp.filter((r) => COACH.some((s) => s.key === r.stage));
     const bc = d3.rollup(cur, (v) => v.length, (r) => r.coach, (r) => r.stage);
     const coaches = Array.from(bc.keys()).sort((x, y) => sum(Array.from(bc.get(y).values())) - sum(Array.from(bc.get(x).values())));
     legend($('#c-coach-l'), COACH.map((s) => [s.color, s.label]));
-    hbars($('#c-coach'), { cats: coaches, series: COACH, value: (c, k) => bc.get(c).get(k) || 0, fmtVal: int, aria: 'Current clients by coach' });
+    hbars($('#c-coach'), { cats: coaches, series: COACH, value: (c, k) => bc.get(c).get(k) || 0, fmtVal: int, animId: 'c-coach', aria: 'Current clients by coach' });
     const sig = countBy(signedIn(P.from, P.to), (r) => r.coach);
-    hbars($('#c-signed'), { cats: Array.from(sig.keys()).sort((x, y) => sig.get(y) - sig.get(x)), series: [{ key: 'n', label: 'Signed', color: S[2] }], value: (c) => sig.get(c), fmtVal: int, aria: 'Clients signed by coach in the period' });
+    hbars($('#c-signed'), { cats: Array.from(sig.keys()).sort((x, y) => sig.get(y) - sig.get(x)), series: [{ key: 'n', label: 'Signed', color: S[2] }], value: (c) => sig.get(c), fmtVal: int, animId: 'c-signed', aria: 'Clients signed by coach in the period' });
     const m12 = lastMonths(12);
     const wAll = monthly(R.wu, 'date', m12), wWin = monthly(R.wu.filter((r) => r.pct > 0), 'date', m12);
     legend($('#c-wraps-l'), [[S[0], 'Had a raise'], [cssv('muted-mark'), 'No raise']]);
-    columns($('#c-wraps'), { cats: m12, series: [{ key: 'w', label: 'Had a raise', color: S[0] }, { key: 'n', label: 'No raise', color: cssv('muted-mark') }], value: (m, k) => k === 'w' ? wWin.get(m) : wAll.get(m) - wWin.get(m), total: true, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: soFar, aria: 'Wrap-ups per month' });
+    columns($('#c-wraps'), { cats: m12, series: [{ key: 'w', label: 'Had a raise', color: S[0] }, { key: 'n', label: 'No raise', color: cssv('muted-mark') }], value: (m, k) => k === 'w' ? wWin.get(m) : wAll.get(m) - wWin.get(m), total: true, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: soFar, latest: true, animId: 'c-wraps', aria: 'Wrap-ups per month' });
     const avg = new Map(m12.map((m) => { const v = R.wu.filter((r) => r.date && r.date.slice(0, 7) === m && r.pct != null); return [m, v.length ? d3.mean(v, (r) => r.pct) : 0]; }));
-    columns($('#c-raise'), { cats: m12, series: [{ key: 'a', label: 'Average year-1 raise', color: S[6] }], value: (m) => avg.get(m), fmtAxis: (v) => v + '%', fmtVal: pct, fmtCat: monthShort, fmtTip: soFar, aria: 'Average year-1 raise per month' });
+    columns($('#c-raise'), { cats: m12, series: [{ key: 'a', label: 'Average year-1 raise', color: S[6] }], value: (m) => avg.get(m), fmtAxis: (v) => v + '%', fmtVal: pct, fmtCat: monthShort, fmtTip: soFar, latest: true, animId: 'c-raise', aria: 'Average year-1 raise per month' });
     const sen = d3.rollup(wuIn(P.from, P.to), (v) => ({ n: v.length, avg: d3.mean(v.filter((r) => r.pct != null), (r) => r.pct) }), (r) => r.seniority);
     const senOrder = ['Mid', 'Sr', 'Leadership', 'Unknown'];
-    hbars($('#c-sen'), { cats: senOrder.filter((s) => sen.has(s)).concat(Array.from(sen.keys()).filter((s) => !senOrder.includes(s))), series: [{ key: 'n', label: 'Wrap-ups', color: S[6] }], value: (c) => sen.get(c).n, fmtVal: int, fmtLabel: (c) => int(sen.get(c).n) + (sen.get(c).avg != null ? ' · avg ' + pct(sen.get(c).avg) : ''), aria: 'Wrap-ups by seniority' });
+    hbars($('#c-sen'), { cats: senOrder.filter((s) => sen.has(s)).concat(Array.from(sen.keys()).filter((s) => !senOrder.includes(s))), series: [{ key: 'n', label: 'Wrap-ups', color: S[6] }], value: (c) => sen.get(c).n, fmtVal: int, animId: 'c-sen', fmtLabel: (c) => int(sen.get(c).n) + (sen.get(c).avg != null ? ' · avg ' + pct(sen.get(c).avg) : ''), aria: 'Wrap-ups by seniority' });
   }
 
   function render() {
     if (!D) return;
     const P = periodOf(PERIOD);
     renderTiles(P);
-    if (TAB === 'overview') renderOverview();
+    if (TAB === 'overview') renderOverview(P);
     if (TAB === 'leads') renderLeads(P);
     if (TAB === 'payments') renderPayments(P);
     if (TAB === 'clients') renderClients(P);
@@ -498,15 +621,17 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
   // ---------- controls ----------
   function setPeriod(p) { PERIOD = p; $$('#period button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p))); try { localStorage.setItem('vd-period', p); } catch (e) {} render(); }
   function setTab(t) { TAB = t; $$('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t))); $$('section[data-tab]').forEach((s) => { s.hidden = s.dataset.tab !== t; }); try { localStorage.setItem('vd-tab', t); } catch (e) {} render(); }
+  function setTheme(t) { THEME = t; try { localStorage.setItem('vd-theme', t); } catch (e) {} applyTheme(); render(); }
   $$('#period button').forEach((b) => b.addEventListener('click', () => setPeriod(b.dataset.p)));
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t)));
+  $$('#theme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.th)));
 
   const status = $('#status'), btn = $('#refresh');
   let loading = false;
   async function load(force) {
-    if (!key) { status.textContent = 'This link is missing its access key.'; status.classList.add('vd-err'); return; }
+    if (!key) { status.textContent = 'This link is missing its access key.'; status.className = 'vd-status vd-err'; return; }
     if (loading) return; loading = true; btn.disabled = true;
-    status.classList.remove('vd-err');
+    status.className = 'vd-status vd-wait';
     status.textContent = D ? 'Updating…' : 'Loading from Notion (first load can take ~15 s)…';
     try {
       const res = await fetch(ENDPOINT + '?key=' + encodeURIComponent(key) + (force ? '&refresh=1' : ''), { cache: 'no-store' });
@@ -515,19 +640,21 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45
       const d = await res.json();
       if (!d.rows) throw new Error('The data feed is out of date.');
       D = d; prepare(); render();
-      status.textContent = 'Live from Notion · ' + new Date(D.generatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      status.className = 'vd-status';
+      status.textContent = 'Live · ' + new Date(D.generatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     } catch (e) {
+      status.className = 'vd-status vd-err';
       status.textContent = (D ? 'Could not update: ' : 'Could not load: ') + e.message;
-      status.classList.add('vd-err');
     } finally { loading = false; btn.disabled = false; }
   }
   btn.addEventListener('click', () => load(true));
   setInterval(() => { if (!document.hidden) load(false); }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && D && Date.now() - new Date(D.generatedAt) > 5 * 60 * 1000) load(false); });
-  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 120); }).observe(document.body);
+  let rt, lastW = 0; new ResizeObserver(() => { const w = document.body.clientWidth; if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(render, 120); }).observe(document.body);
   $$('#period button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === PERIOD)));
   $$('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === TAB)));
   $$('section[data-tab]').forEach((s) => { s.hidden = s.dataset.tab !== TAB; });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (D) render(); });
   load(false);
 })();
 </script>
