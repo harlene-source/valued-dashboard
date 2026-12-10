@@ -84,6 +84,10 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 .vd-fun-b { height: 100%; border-radius: 4px; background: var(--s1); transition: width .7s ease-out; }
 .vd-fun-g { margin: 2px 0 4px 100px; font-size: 11px; color: var(--muted); }
 .vd-fun-g.vd-fun-worst { color: var(--bad); font-weight: 600; }
+.vd-li-note { font-size: 12px; color: var(--muted); }
+.vd-li-note b { color: var(--fg); }
+.vd-li-note.vd-li-old { border-color: var(--bad); }
+.vd-li-note.vd-li-old .vd-li-age { color: var(--bad); font-weight: 700; }
 .vd-msg { color: var(--muted); font-size: 12px; padding: 12px 0; }
 .vd-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--muted); }
 .vd-legend li { display: inline-flex; align-items: center; gap: 5px; }
@@ -145,6 +149,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     <button type="button" role="tab" data-t="leads" aria-selected="false">Leads</button>
     <button type="button" role="tab" data-t="payments" aria-selected="false">Payments</button>
     <button type="button" role="tab" data-t="clients" aria-selected="false">Clients &amp; results</button>
+    <button type="button" role="tab" data-t="linkedin" aria-selected="false">LinkedIn</button>
   </nav>
 
   <section data-tab="overview">
@@ -193,12 +198,26 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     </div>
   </section>
 
+  <section data-tab="linkedin" hidden>
+    <div class="vd-card vd-li-note" id="li-note"></div>
+    <div class="vd-grid" style="margin-top:10px">
+      <div class="vd-card"><h3>Impressions per month, by coach</h3><p class="vd-sub">How many times the coaches' posts were seen. From Daily Metrics.</p><div class="vd-chart" id="li-imp"></div><ul class="vd-legend" id="li-imp-l"></ul></div>
+      <div class="vd-card"><h3>New followers per month, by coach</h3><p class="vd-sub">Followers gained each month. From Daily Metrics.</p><div class="vd-chart" id="li-fol"></div><ul class="vd-legend" id="li-fol-l"></ul></div>
+      <div class="vd-card"><h3>Posts by coach</h3><p class="vd-sub">Average impressions per post, with the number of posts. From Post Performance.</p><div class="vd-chart vd-auto" id="li-posts"></div></div>
+    </div>
+    <div class="vd-grid2" style="margin-top:10px">
+      <div class="vd-card"><h3>Annie's LinkedIn per month</h3><p class="vd-sub" id="li-annie-s">Longer history for Annie.</p><div class="vd-mults" id="li-annie"></div></div>
+      <div class="vd-card"><h3>What kind of post does best</h3><p class="vd-sub">Average impressions per post, by post type. All coaches.</p><div class="vd-chart vd-auto" id="li-type"></div></div>
+    </div>
+  </section>
+
   <details class="vd-foot">
     <summary>How these numbers are worked out</summary>
     <ul>
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
       <li>The period switch changes the top numbers and every chart marked with the period. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
       <li>New leads count by Opportunity Date, clients signed by Signed Date. Current clients = Onboarding, Active Client or On Hold. Duplicates and tests are left out.</li>
+      <li>The LinkedIn tab reads Daily Metrics and Post Performance (LinkedIn Weekly Analytics) and Annie’s Overall LinkedIn Data Summary. These are typed in by hand, so the tab only goes as far as the latest entry. It does not use the period switch.</li>
       <li>The sales funnel uses the Opportunities "Funnel Step (chart)" field: each lead counts at its furthest step and every step before it. The line between two steps shows how many moved on and how many stopped there.</li>
       <li>Lead-to-client rate = new leads in the period that are now in a client stage. Raise rate = wrap-ups with a year-1 increase above zero.</li>
       <li>Payments are net: refunds count as negative. Still to collect = the Invoices "Unpaid Amount" for Partial, Sent, Overdue or Scheduled invoices. Dates and months follow Pacific time.</li>
@@ -510,7 +529,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   const COACH = [{ key: 'Onboarding', label: 'Onboarding', color: S[2] }, { key: 'Active Client', label: 'Active', color: S[0] }, { key: 'On Hold', label: 'On hold', color: S[1] }, { key: 'Wrapping Up', label: 'Wrapping up', color: S[3] }];
   const funnelStep = (f) => { const n = parseInt(f, 10); return isNaN(n) ? 1 : n; };
 
-  function prepare() { R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu) }; TODAY = D.today; }
+  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_daily'), lip: opt('li_posts'), lia: opt('li_annie') }; TODAY = D.today; }
   const leadsIn = (f, t) => R.opp.filter((r) => inRange(r.lead_date, f, t));
   const signedIn = (f, t) => R.opp.filter((r) => inRange(r.signed_date, f, t));
   const payIn = (f, t) => R.tx.filter((r) => inRange(r.date, f, t));
@@ -650,6 +669,51 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     hbars($('#c-sen'), { cats: senOrder.filter((s) => sen.has(s)).concat(Array.from(sen.keys()).filter((s) => !senOrder.includes(s))), series: [{ key: 'n', label: 'Wrap-ups', color: S[6] }], value: (c) => sen.get(c).n, fmtVal: int, animId: 'c-sen', fmtLabel: (c) => int(sen.get(c).n) + (sen.get(c).avg != null ? ' · avg ' + pct(sen.get(c).avg) : ''), aria: 'Wrap-ups by seniority' });
   }
 
+  function renderLinkedIn() {
+    const note = $('#li-note'); note.replaceChildren();
+    const charts = ['#li-imp', '#li-fol', '#li-posts', '#li-annie', '#li-type'];
+    if (!R.li.length && !R.lip.length && !R.lia.length) { note.textContent = 'No LinkedIn numbers came through. Check that the n8n Notion connection can read Daily Metrics, Post Performance and Annie’s Overall LinkedIn Data Summary.'; charts.forEach((c) => $(c).replaceChildren()); return; }
+    const last = d3.max(R.li.concat(R.lip), (r) => r.date);
+    const age = last ? Math.round((new Date(TODAY + 'T00:00:00Z') - new Date(last + 'T00:00:00Z')) / 864e5) : null;
+    const old = age != null && age > 14;
+    note.className = 'vd-card vd-li-note' + (old ? ' vd-li-old' : '');
+    const b = (t) => { const e = document.createElement('b'); e.textContent = t; return e; };
+    const ageSpan = document.createElement('span'); ageSpan.className = 'vd-li-age'; ageSpan.textContent = last ? 'Latest entry: ' + d3.utcFormat('%b %-d, %Y')(new Date(last + 'T00:00:00Z')) + (age != null ? ' (' + age + ' days ago).' : '.') : 'No entries yet.';
+    note.append(b('LinkedIn numbers are typed in by hand'), document.createTextNode(' in LinkedIn Weekly Analytics (Daily Metrics and Post Performance), so they only go as far as the last entry. '), ageSpan, document.createTextNode(old ? ' Months after that show as empty until new weeks are added.' : ''));
+    const ORDER = ['Colin', 'Annie', 'Tommy', 'Andrew', 'Pierre'];
+    const coaches = ORDER.filter((c) => R.li.some((r) => r.coach === c) || R.lip.some((r) => r.coach === c)).concat(Array.from(new Set(R.li.map((r) => r.coach))).filter((c) => !ORDER.includes(c)));
+    const series = coaches.map((c, i) => ({ key: c, label: c, color: S[i % S.length] }));
+    const first = d3.min(R.li, (r) => r.date);
+    const months = lastMonths(12).filter((m) => first && m >= first.slice(0, 7));
+    const byM = (f) => { const m = new Map(); R.li.forEach((r) => { const k = r.date.slice(0, 7) + '|' + r.coach; m.set(k, (m.get(k) || 0) + r[f]); }); return m; };
+    const imp = byM('impressions'), fol = byM('followers');
+    const tipM = (ym) => monthName(ym) + (first && ym === first.slice(0, 7) && first.slice(8, 10) !== '01' ? ' (from ' + d3.utcFormat('%b %-d')(new Date(first + 'T00:00:00Z')) + ')' : '') + (last && ym === last.slice(0, 7) ? ' (to ' + d3.utcFormat('%b %-d')(new Date(last + 'T00:00:00Z')) + ')' : '');
+    legend($('#li-imp-l'), series.map((s) => [s.color, s.label]));
+    legend($('#li-fol-l'), series.map((s) => [s.color, s.label]));
+    if (months.length) {
+      columns($('#li-imp'), { cats: months, series, value: (m, k) => imp.get(m + '|' + k) || 0, total: true, fmtAxis: d3.format('~s'), fmtVal: int, fmtCat: monthShort, fmtTip: tipM, animId: 'li-imp', aria: 'LinkedIn impressions per month by coach' });
+      columns($('#li-fol'), { cats: months, series, value: (m, k) => fol.get(m + '|' + k) || 0, total: true, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: tipM, animId: 'li-fol', aria: 'New LinkedIn followers per month by coach' });
+    } else { ['#li-imp', '#li-fol'].forEach((c) => { const m = document.createElement('p'); m.className = 'vd-msg'; m.textContent = 'No daily numbers in the last 12 months.'; $(c).replaceChildren(m); }); }
+    const pc = d3.rollup(R.lip, (v) => ({ n: v.length, avg: d3.mean(v, (r) => r.impressions) }), (r) => r.coach);
+    hbars($('#li-posts'), { cats: coaches.filter((c) => pc.has(c)), series: [{ key: 'a', label: 'Avg impressions per post', color: S[0] }], value: (c) => pc.get(c).avg, fmtVal: (v) => int(Math.round(v)), colorFor: (c) => series.find((s) => s.key === c).color, fmtLabel: (c) => int(Math.round(pc.get(c).avg)) + ' · ' + int(pc.get(c).n) + ' posts', animId: 'li-posts', aria: 'Average impressions per post by coach', empty: 'No posts recorded.' });
+    const pt = d3.rollup(R.lip, (v) => ({ n: v.length, avg: d3.mean(v, (r) => r.impressions) }), (r) => r.type);
+    hbars($('#li-type'), { cats: Array.from(pt.keys()).sort((x, y) => pt.get(y).avg - pt.get(x).avg), series: [{ key: 'a', label: 'Avg impressions per post', color: S[6] }], value: (c) => pt.get(c).avg, fmtVal: (v) => int(Math.round(v)), fmtLabel: (c) => int(Math.round(pt.get(c).avg)) + ' · ' + int(pt.get(c).n) + ' posts', animId: 'li-type', aria: 'Average impressions per post by post type', empty: 'No posts recorded.' });
+    const dailyStart = d3.min(R.li.filter((r) => r.coach === 'Annie'), (r) => r.date);
+    const cut = dailyStart ? dailyStart.slice(0, 7) : '9999-99';
+    const am = new Map();
+    R.lia.filter((r) => r.month < cut).forEach((r) => am.set(r.month, { impressions: r.impressions, followers: r.followers }));
+    R.li.filter((r) => r.coach === 'Annie' && r.date.slice(0, 7) >= cut).forEach((r) => { const k = r.date.slice(0, 7); const o = am.get(k) || { impressions: 0, followers: 0 }; o.impressions += r.impressions; o.followers += r.followers; am.set(k, o); });
+    const aKeys = Array.from(am.keys()).sort();
+    if (aKeys.length) {
+      const all = []; for (let k = aKeys[0]; k <= aKeys[aKeys.length - 1]; k = addMonths(k, 1)) all.push(k);
+      $('#li-annie-s').textContent = monthName(all[0]) + ' to ' + monthName(all[all.length - 1]) + '. Before ' + monthName(cut === '9999-99' ? all[all.length - 1] : cut) + ' from her monthly summary; after that from Daily Metrics.';
+      mults($('#li-annie'), [
+        { title: 'Impressions', note: int(sum(aKeys, (k) => am.get(k).impressions)) + ' in all', cats: all, value: (m) => (am.get(m) || {}).impressions || 0, color: S[1], fmtVal: int, animId: 'li-a1' },
+        { title: 'New followers', note: int(sum(aKeys, (k) => am.get(k).followers)) + ' in all', cats: all, value: (m) => (am.get(m) || {}).followers || 0, color: S[2], fmtVal: int, animId: 'li-a2' },
+      ]);
+    } else $('#li-annie').replaceChildren();
+  }
+
   function render() {
     if (!D) return;
     const P = periodOf(PERIOD);
@@ -658,6 +722,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     if (TAB === 'leads') renderLeads(P);
     if (TAB === 'payments') renderPayments(P);
     if (TAB === 'clients') renderClients(P);
+    if (TAB === 'linkedin') renderLinkedIn();
   }
 
   // ---------- controls ----------
