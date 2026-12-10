@@ -75,6 +75,15 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 .vd-chart .tick line { stroke: var(--grid); stroke-dasharray: 3 3; }
 .vd-chart .vd-val { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .vd-chart .vd-latest { fill: var(--fg); font-size: 11px; font-weight: 700; font-family: inherit; }
+.vd-fun { font-size: 12px; }
+.vd-fun-s { margin: 4px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.vd-fun-s b { color: var(--fg); }
+.vd-fun-r { display: grid; grid-template-columns: 92px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+.vd-fun-r .vd-fun-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vd-fun-t { height: 20px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.vd-fun-b { height: 100%; border-radius: 4px; background: var(--s1); transition: width .7s ease-out; }
+.vd-fun-g { margin: 2px 0 4px 100px; font-size: 11px; color: var(--muted); }
+.vd-fun-g.vd-fun-worst { color: var(--bad); font-weight: 600; }
 .vd-msg { color: var(--muted); font-size: 12px; padding: 12px 0; }
 .vd-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--muted); }
 .vd-legend li { display: inline-flex; align-items: center; gap: 5px; }
@@ -190,7 +199,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
       <li>The period switch changes the top numbers and every chart marked with the period. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
       <li>New leads count by Opportunity Date, clients signed by Signed Date. Current clients = Onboarding, Active Client or On Hold. Duplicates and tests are left out.</li>
-      <li>The sales funnel uses the Opportunities "Funnel Step (chart)" field: each lead counts at its furthest step and every step before it.</li>
+      <li>The sales funnel uses the Opportunities "Funnel Step (chart)" field: each lead counts at its furthest step and every step before it. The line between two steps shows how many moved on and how many stopped there.</li>
       <li>Lead-to-client rate = new leads in the period that are now in a client stage. Raise rate = wrap-ups with a year-1 increase above zero.</li>
       <li>Payments are net: refunds count as negative. Still to collect = the Invoices "Unpaid Amount" for Partial, Sent, Overdue or Scheduled invoices. Dates and months follow Pacific time.</li>
     </ul>
@@ -331,6 +340,41 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     }
   }
 
+  function funnel(el, rows) {
+    el.replaceChildren();
+    const steps = [
+      ['New leads', 1], ['Had the call', 3], ['Got a contract', 4], ['Signed', 5], ['Paid', 6],
+    ].map(([label, k]) => ({ label, n: rows.filter((r) => funnelStep(r.funnel) >= k).length }));
+    if (!steps[0].n) { const m = document.createElement('p'); m.className = 'vd-msg'; m.textContent = 'No leads in this period.'; el.append(m); return; }
+    const gapText = ['had the call', 'got a contract', 'signed', 'paid'];
+    const lostText = ["didn't", "didn't", "didn't sign", "haven't yet"];
+    const rates = steps.slice(1).map((s, i) => steps[i].n ? s.n / steps[i].n : null);
+    let worst = -1; rates.forEach((r, i) => { if (r != null && (worst < 0 || r < rates[worst])) worst = i; });
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const box = mk('div', 'vd-fun'); box.setAttribute('role', 'img');
+    const sum = mk('p', 'vd-fun-s');
+    const parts = [['Of ', null], [int(steps[0].n), 'b'], [' new leads, ', null], [int(steps[1].n), 'b'], [' had their call, ', null], [int(steps[2].n), 'b'], [' got a contract, ', null], [int(steps[3].n), 'b'], [' signed and ', null], [int(steps[4].n), 'b'], [' paid.', null]];
+    parts.forEach(([t, b]) => sum.append(b ? mk('b', null, t) : document.createTextNode(t)));
+    box.setAttribute('aria-label', 'Sales funnel. ' + sum.textContent);
+    box.append(sum);
+    const anim = animOnce('o-funnel'); const bars = [];
+    steps.forEach((s, i) => {
+      if (i) {
+        const lost = steps[i - 1].n - s.n;
+        const g = mk('div', 'vd-fun-g' + (i - 1 === worst && lost > 0 ? ' vd-fun-worst' : ''), '↓ ' + (rates[i - 1] == null ? '—' : pct0(rates[i - 1])) + ' ' + gapText[i - 1] + ' · ' + int(lost) + ' ' + lostText[i - 1] + (i - 1 === worst && lost > 0 ? ' · biggest drop' : ''));
+        box.append(g);
+      }
+      const r = mk('div', 'vd-fun-r');
+      const t = mk('div', 'vd-fun-t'); const b = mk('div', 'vd-fun-b');
+      const w = (s.n / steps[0].n * 100).toFixed(1) + '%';
+      b.style.background = `color-mix(in srgb, var(--s1) ${100 - i * 14}%, var(--panel))`;
+      if (anim) { b.style.width = '0%'; bars.push([b, w]); } else b.style.width = w;
+      t.append(b); r.append(mk('span', null, s.label), t, mk('span', 'vd-fun-n', int(s.n)));
+      box.append(r);
+    });
+    el.append(box);
+    if (bars.length) requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(([b, w]) => { b.style.width = w; })));
+  }
   function hbars(el, o) {
     el.replaceChildren();
     const anim = o.animId ? animOnce(o.animId) : false;
@@ -464,7 +508,6 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   const STATUS = [{ key: 'Scheduled', label: 'Scheduled', color: S[0] }, { key: 'Partial', label: 'Partially paid', color: S[1] }, { key: 'Sent', label: 'Sent', color: S[2] }, { key: 'Overdue', label: 'Overdue', color: cssv('critical') }];
   const TIMING = ['Past due', 'Due in 30 days', 'Due later', 'No due date'];
   const COACH = [{ key: 'Onboarding', label: 'Onboarding', color: S[2] }, { key: 'Active Client', label: 'Active', color: S[0] }, { key: 'On Hold', label: 'On hold', color: S[1] }, { key: 'Wrapping Up', label: 'Wrapping up', color: S[3] }];
-  const FUNNEL = ['Lead', 'Call booked', 'Call held', 'Contract sent', 'Signed', 'Paid'];
   const funnelStep = (f) => { const n = parseInt(f, 10); return isNaN(n) ? 1 : n; };
 
   function prepare() { R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu) }; TODAY = D.today; }
@@ -529,8 +572,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     legend($('#o-pay-l'), PAY.map((s) => [s.color, s.label]));
     columns($('#o-pay'), { cats: m12, series: PAY, value: (m, k) => pm.get(m + '|' + k) || 0, total: true, fmtAxis: money, fmtVal: money2, fmtLatest: money, fmtCat: monthShort, fmtTip: soFar, latest: true, animId: 'o-pay', aria: 'Payments per month by type' });
     const rows = leadsIn(P.from, P.to);
-    const steps = FUNNEL.map((label, i) => ({ label, n: rows.filter((r) => funnelStep(r.funnel) >= i + 1).length }));
-    hbars($('#o-funnel'), { cats: steps.map((s) => s.label), series: [{ key: 'n', label: 'Leads', color: S[0] }], value: (c) => steps.find((s) => s.label === c).n, fmtVal: int, rowH: 27, animId: 'o-funnel', colorFor: (c) => { const i = FUNNEL.indexOf(c); return `color-mix(in srgb, var(--s1) ${100 - i * 11}%, var(--s3))`; }, fmtLabel: (c) => { const i = FUNNEL.indexOf(c); const n = steps[i].n; return int(n) + (i ? ' · ' + pct0(steps[0].n ? n / steps[0].n : 0) : ''); }, extra: (c) => { const i = FUNNEL.indexOf(c); return i ? [[null, 'From previous step', pct0(steps[i - 1].n ? steps[i].n / steps[i - 1].n : 0)], [null, 'Of all leads', pct0(steps[0].n ? steps[i].n / steps[0].n : 0)]] : []; }, aria: 'Sales funnel for leads in the period', empty: 'No leads in this period.' });
+    funnel($('#o-funnel'), rows);
     const ringsEl = $('#o-rings'); ringsEl.replaceChildren();
     const anim = animOnce('o-rings');
     const won = rows.filter((r) => CLIENT.includes(r.stage)).length;
