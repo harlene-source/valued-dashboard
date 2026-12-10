@@ -200,14 +200,14 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 
   <section data-tab="linkedin" hidden>
     <div class="vd-card vd-li-note" id="li-note"></div>
-    <div class="vd-grid" style="margin-top:10px">
-      <div class="vd-card"><h3>Impressions per month, by coach</h3><p class="vd-sub">How many times the coaches' posts were seen. From Daily Metrics.</p><div class="vd-chart" id="li-imp"></div><ul class="vd-legend" id="li-imp-l"></ul></div>
-      <div class="vd-card"><h3>New followers per month, by coach</h3><p class="vd-sub">Followers gained each month. From Daily Metrics.</p><div class="vd-chart" id="li-fol"></div><ul class="vd-legend" id="li-fol-l"></ul></div>
-      <div class="vd-card"><h3>Posts by coach</h3><p class="vd-sub">Average impressions per post, with the number of posts. From Post Performance.</p><div class="vd-chart vd-auto" id="li-posts"></div></div>
+    <div class="vd-tiles vd-li-tiles" id="li-tiles" style="margin-top:10px"></div>
+    <div class="vd-grid2" style="margin-top:10px">
+      <div class="vd-card"><h3>Impressions per month</h3><p class="vd-sub">How many times Annie's and Colin's LinkedIn content was seen.</p><div class="vd-chart" id="li-imp"></div><ul class="vd-legend" id="li-imp-l"></ul></div>
+      <div class="vd-card"><h3>New followers per month</h3><p class="vd-sub">Followers gained each month.</p><div class="vd-chart" id="li-fol"></div><ul class="vd-legend" id="li-fol-l"></ul></div>
     </div>
     <div class="vd-grid2" style="margin-top:10px">
-      <div class="vd-card"><h3>Annie's LinkedIn per month</h3><p class="vd-sub" id="li-annie-s">Longer history for Annie.</p><div class="vd-mults" id="li-annie"></div></div>
-      <div class="vd-card"><h3>What kind of post does best</h3><p class="vd-sub">Average impressions per post, by post type. All coaches.</p><div class="vd-chart vd-auto" id="li-type"></div></div>
+      <div class="vd-card"><h3>Engagements per month</h3><p class="vd-sub">Likes, comments, reposts and clicks.</p><div class="vd-chart" id="li-eng"></div><ul class="vd-legend" id="li-eng-l"></ul></div>
+      <div class="vd-card"><h3>Totals so far</h3><p class="vd-sub" id="li-tot-s">All months in the summaries.</p><div class="vd-chart vd-auto" id="li-tot"></div></div>
     </div>
   </section>
 
@@ -217,7 +217,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
       <li>The period switch changes the top numbers and every chart marked with the period. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
       <li>New leads count by Opportunity Date, clients signed by Signed Date. Current clients = Onboarding, Active Client or On Hold. Duplicates and tests are left out.</li>
-      <li>The LinkedIn tab reads Daily Metrics and Post Performance (LinkedIn Weekly Analytics) and Annie’s Overall LinkedIn Data Summary. These are typed in by hand, so the tab only goes as far as the latest entry. It does not use the period switch.</li>
+      <li>The LinkedIn tab shows Annie and Colin only, from their Overall LinkedIn Data Summary databases (one row per month, built from the monthly LinkedIn analytics). It does not use the period switch; the cards show the latest month in the summaries.</li>
       <li>The sales funnel uses the Opportunities "Funnel Step (chart)" field: each lead counts at its furthest step and every step before it. The line between two steps shows how many moved on and how many stopped there.</li>
       <li>Lead-to-client rate = new leads in the period that are now in a client stage. Raise rate = wrap-ups with a year-1 increase above zero.</li>
       <li>Payments are net: refunds count as negative. Still to collect = the Invoices "Unpaid Amount" for Partial, Sent, Overdue or Scheduled invoices. Dates and months follow Pacific time.</li>
@@ -529,7 +529,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   const COACH = [{ key: 'Onboarding', label: 'Onboarding', color: S[2] }, { key: 'Active Client', label: 'Active', color: S[0] }, { key: 'On Hold', label: 'On hold', color: S[1] }, { key: 'Wrapping Up', label: 'Wrapping up', color: S[3] }];
   const funnelStep = (f) => { const n = parseInt(f, 10); return isNaN(n) ? 1 : n; };
 
-  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_daily'), lip: opt('li_posts'), lia: opt('li_annie') }; TODAY = D.today; }
+  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly') }; TODAY = D.today; }
   const leadsIn = (f, t) => R.opp.filter((r) => inRange(r.lead_date, f, t));
   const signedIn = (f, t) => R.opp.filter((r) => inRange(r.signed_date, f, t));
   const payIn = (f, t) => R.tx.filter((r) => inRange(r.date, f, t));
@@ -671,47 +671,35 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 
   function renderLinkedIn() {
     const note = $('#li-note'); note.replaceChildren();
-    const charts = ['#li-imp', '#li-fol', '#li-posts', '#li-annie', '#li-type'];
-    if (!R.li.length && !R.lip.length && !R.lia.length) { note.textContent = 'No LinkedIn numbers came through. Check that the n8n Notion connection can read Daily Metrics, Post Performance and Annie’s Overall LinkedIn Data Summary.'; charts.forEach((c) => $(c).replaceChildren()); return; }
-    const last = d3.max(R.li.concat(R.lip), (r) => r.date);
-    const age = last ? Math.round((new Date(TODAY + 'T00:00:00Z') - new Date(last + 'T00:00:00Z')) / 864e5) : null;
-    const old = age != null && age > 14;
+    const ids = ['#li-tiles', '#li-imp', '#li-fol', '#li-eng', '#li-tot'];
+    if (!R.li.length) { note.textContent = 'No LinkedIn numbers came through. Check that the n8n Notion connection can read Annie\u2019s and Colin\u2019s Overall LinkedIn Data Summary.'; ids.forEach((c) => $(c).replaceChildren()); return; }
+    const LI = [{ key: 'Annie', label: 'Annie', color: S[1] }, { key: 'Colin', label: 'Colin', color: S[0] }];
+    const get = new Map(R.li.map((r) => [r.month + '|' + r.coach, r]));
+    const v = (m, k, f) => { const r = get.get(m + '|' + k); return r ? r[f] : 0; };
+    const both = (m, f) => v(m, 'Annie', f) + v(m, 'Colin', f);
+    const first = d3.min(R.li, (r) => r.month), last = d3.max(R.li, (r) => r.month);
+    const months = []; for (let k = first; k <= last; k = addMonths(k, 1)) months.push(k);
+    const prevFull = addMonths(TODAY.slice(0, 7), -1);
+    const old = last < prevFull;
     note.className = 'vd-card vd-li-note' + (old ? ' vd-li-old' : '');
     const b = (t) => { const e = document.createElement('b'); e.textContent = t; return e; };
-    const ageSpan = document.createElement('span'); ageSpan.className = 'vd-li-age'; ageSpan.textContent = last ? 'Latest entry: ' + d3.utcFormat('%b %-d, %Y')(new Date(last + 'T00:00:00Z')) + (age != null ? ' (' + age + ' days ago).' : '.') : 'No entries yet.';
-    note.append(b('LinkedIn numbers are typed in by hand'), document.createTextNode(' in LinkedIn Weekly Analytics (Daily Metrics and Post Performance), so they only go as far as the last entry. '), ageSpan, document.createTextNode(old ? ' Months after that show as empty until new weeks are added.' : ''));
-    const ORDER = ['Colin', 'Annie', 'Tommy', 'Andrew', 'Pierre'];
-    const coaches = ORDER.filter((c) => R.li.some((r) => r.coach === c) || R.lip.some((r) => r.coach === c)).concat(Array.from(new Set(R.li.map((r) => r.coach))).filter((c) => !ORDER.includes(c)));
-    const series = coaches.map((c, i) => ({ key: c, label: c, color: S[i % S.length] }));
-    const first = d3.min(R.li, (r) => r.date);
-    const months = lastMonths(12).filter((m) => first && m >= first.slice(0, 7));
-    const byM = (f) => { const m = new Map(); R.li.forEach((r) => { const k = r.date.slice(0, 7) + '|' + r.coach; m.set(k, (m.get(k) || 0) + r[f]); }); return m; };
-    const imp = byM('impressions'), fol = byM('followers');
-    const tipM = (ym) => monthName(ym) + (first && ym === first.slice(0, 7) && first.slice(8, 10) !== '01' ? ' (from ' + d3.utcFormat('%b %-d')(new Date(first + 'T00:00:00Z')) + ')' : '') + (last && ym === last.slice(0, 7) ? ' (to ' + d3.utcFormat('%b %-d')(new Date(last + 'T00:00:00Z')) + ')' : '');
-    legend($('#li-imp-l'), series.map((s) => [s.color, s.label]));
-    legend($('#li-fol-l'), series.map((s) => [s.color, s.label]));
-    if (months.length) {
-      columns($('#li-imp'), { cats: months, series, value: (m, k) => imp.get(m + '|' + k) || 0, total: true, fmtAxis: d3.format('~s'), fmtVal: int, fmtCat: monthShort, fmtTip: tipM, animId: 'li-imp', aria: 'LinkedIn impressions per month by coach' });
-      columns($('#li-fol'), { cats: months, series, value: (m, k) => fol.get(m + '|' + k) || 0, total: true, fmtAxis: d3.format(','), fmtVal: int, fmtCat: monthShort, fmtTip: tipM, animId: 'li-fol', aria: 'New LinkedIn followers per month by coach' });
-    } else { ['#li-imp', '#li-fol'].forEach((c) => { const m = document.createElement('p'); m.className = 'vd-msg'; m.textContent = 'No daily numbers in the last 12 months.'; $(c).replaceChildren(m); }); }
-    const pc = d3.rollup(R.lip, (v) => ({ n: v.length, avg: d3.mean(v, (r) => r.impressions) }), (r) => r.coach);
-    hbars($('#li-posts'), { cats: coaches.filter((c) => pc.has(c)), series: [{ key: 'a', label: 'Avg impressions per post', color: S[0] }], value: (c) => pc.get(c).avg, fmtVal: (v) => int(Math.round(v)), colorFor: (c) => series.find((s) => s.key === c).color, fmtLabel: (c) => int(Math.round(pc.get(c).avg)) + ' · ' + int(pc.get(c).n) + (pc.get(c).n === 1 ? ' post' : ' posts'), animId: 'li-posts', aria: 'Average impressions per post by coach', empty: 'No posts recorded.' });
-    const pt = d3.rollup(R.lip, (v) => ({ n: v.length, avg: d3.mean(v, (r) => r.impressions) }), (r) => r.type);
-    hbars($('#li-type'), { cats: Array.from(pt.keys()).sort((x, y) => pt.get(y).avg - pt.get(x).avg), series: [{ key: 'a', label: 'Avg impressions per post', color: S[6] }], value: (c) => pt.get(c).avg, fmtVal: (v) => int(Math.round(v)), fmtLabel: (c) => int(Math.round(pt.get(c).avg)) + ' · ' + int(pt.get(c).n) + (pt.get(c).n === 1 ? ' post' : ' posts'), animId: 'li-type', aria: 'Average impressions per post by post type', empty: 'No posts recorded.' });
-    const dailyStart = d3.min(R.li.filter((r) => r.coach === 'Annie'), (r) => r.date);
-    const cut = dailyStart ? dailyStart.slice(0, 7) : '9999-99';
-    const am = new Map();
-    R.lia.filter((r) => r.month < cut).forEach((r) => am.set(r.month, { impressions: r.impressions, followers: r.followers }));
-    R.li.filter((r) => r.coach === 'Annie' && r.date.slice(0, 7) >= cut).forEach((r) => { const k = r.date.slice(0, 7); const o = am.get(k) || { impressions: 0, followers: 0 }; o.impressions += r.impressions; o.followers += r.followers; am.set(k, o); });
-    const aKeys = Array.from(am.keys()).sort();
-    if (aKeys.length) {
-      const all = []; for (let k = aKeys[0]; k <= aKeys[aKeys.length - 1]; k = addMonths(k, 1)) all.push(k);
-      $('#li-annie-s').textContent = monthName(all[0]) + ' to ' + monthName(all[all.length - 1]) + '. Before ' + monthName(cut === '9999-99' ? all[all.length - 1] : cut) + ' from her monthly summary; after that from Daily Metrics.';
-      mults($('#li-annie'), [
-        { title: 'Impressions', note: int(sum(aKeys, (k) => am.get(k).impressions)) + ' in all', cats: all, value: (m) => (am.get(m) || {}).impressions || 0, color: S[1], fmtVal: int, animId: 'li-a1' },
-        { title: 'New followers', note: int(sum(aKeys, (k) => am.get(k).followers)) + ' in all', cats: all, value: (m) => (am.get(m) || {}).followers || 0, color: S[2], fmtVal: int, animId: 'li-a2' },
-      ]);
-    } else $('#li-annie').replaceChildren();
+    const age = document.createElement('span'); age.className = 'vd-li-age'; age.textContent = 'Latest month: ' + monthName(last) + '.';
+    const gaps = LI.map((c) => { const miss = months.filter((m) => !get.has(m + '|' + c.key)); return miss.length ? c.label + ' has no numbers for ' + miss.map(monthShort).join(', ') + '.' : null; }).filter(Boolean);
+    note.append(b('Annie and Colin'), document.createTextNode(', from their Overall LinkedIn Data Summary in Notion (one row per month). '), age, document.createTextNode(old ? ' ' + monthName(prevFull) + ' has not been added yet.' : ''), document.createTextNode(gaps.length ? ' ' + gaps.join(' ') : ''));
+    const tl = $('#li-tiles'); tl.replaceChildren();
+    const prev = addMonths(last, -1), m12 = months.slice(-12);
+    [['impressions', 'Impressions'], ['followers', 'New followers'], ['engagements', 'Engagements']].forEach(([f, label], i) => {
+      const now = both(last, f), then = get.has(prev + '|Annie') || get.has(prev + '|Colin') ? both(prev, f) : null;
+      tile(tl, Object.assign({ label: label + ' \u00b7 ' + monthShort(last), value: int(now), vs: 'vs ' + monthShort(prev), note: 'Annie ' + int(v(last, 'Annie', f)) + ' \u00b7 Colin ' + int(v(last, 'Colin', f)), spark: m12.map((m) => both(m, f)), sparkColor: S[[0, 2, 6][i]] }, deltaInfo(now, then, int)));
+    });
+    const opts = (f, id, aria, axis) => ({ cats: months, series: LI, value: (m, k) => v(m, k, f), total: true, fmtAxis: axis, fmtVal: int, fmtCat: monthShort, fmtTip: monthName, latest: true, animId: id, aria });
+    [['#li-imp-l'], ['#li-fol-l'], ['#li-eng-l']].forEach(([l]) => legend($(l), LI.map((c) => [c.color, c.label])));
+    columns($('#li-imp'), opts('impressions', 'li-imp', 'LinkedIn impressions per month, Annie and Colin', d3.format('~s')));
+    columns($('#li-fol'), opts('followers', 'li-fol', 'New LinkedIn followers per month, Annie and Colin', d3.format(',')));
+    columns($('#li-eng'), opts('engagements', 'li-eng', 'LinkedIn engagements per month, Annie and Colin', d3.format(',')));
+    const tot = new Map(LI.map((c) => [c.key, { impressions: sum(R.li.filter((r) => r.coach === c.key), (r) => r.impressions), followers: sum(R.li.filter((r) => r.coach === c.key), (r) => r.followers), engagements: sum(R.li.filter((r) => r.coach === c.key), (r) => r.engagements) }]));
+    $('#li-tot-s').textContent = 'Impressions, ' + monthName(first) + ' to ' + monthName(last) + ', with followers gained.';
+    hbars($('#li-tot'), { cats: LI.map((c) => c.key), series: [{ key: 'i', label: 'Impressions', color: S[0] }], value: (c) => tot.get(c).impressions, fmtVal: int, colorFor: (c) => LI.find((x) => x.key === c).color, fmtLabel: (c) => int(tot.get(c).impressions) + ' \u00b7 ' + int(tot.get(c).followers) + ' followers', extra: (c) => [[null, 'Engagements', int(tot.get(c).engagements)]], animId: 'li-tot', aria: 'LinkedIn totals so far, Annie and Colin' });
   }
 
   function render() {
