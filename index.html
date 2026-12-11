@@ -166,7 +166,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 
   <section data-tab="leads" hidden>
     <div class="vd-grid">
-      <div class="vd-card"><h3 id="l-cum-t">New leads, day by day</h3><p class="vd-sub">Running total through the month.</p><div class="vd-chart" id="l-cum"></div><ul class="vd-legend" id="l-cum-l"></ul></div>
+      <div class="vd-card"><h3 id="l-cum-t">New leads, day by day</h3><p class="vd-sub" id="l-cum-s">Running total through the month.</p><div class="vd-chart" id="l-cum"></div><ul class="vd-legend" id="l-cum-l"></ul></div>
       <div class="vd-card"><h3>Where they are now</h3><p class="vd-sub"><span class="p-name">—</span>: leads by their current stage.</p><div class="vd-chart vd-auto" id="l-status"></div></div>
       <div class="vd-card"><h3>Lead sources</h3><p class="vd-sub"><span class="p-name">—</span>: new leads and how many became clients.</p><div class="vd-chart vd-auto" id="l-src"></div><ul class="vd-legend" id="l-src-l"></ul></div>
     </div>
@@ -175,7 +175,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 
   <section data-tab="payments" hidden>
     <div class="vd-grid">
-      <div class="vd-card"><h3 id="p-cum-t">Payments received, day by day</h3><p class="vd-sub">Running total through the month, net of refunds.</p><div class="vd-chart" id="p-cum"></div><ul class="vd-legend" id="p-cum-l"></ul></div>
+      <div class="vd-card"><h3 id="p-cum-t">Payments received, day by day</h3><p class="vd-sub" id="p-cum-s">Running total through the month, net of refunds.</p><div class="vd-chart" id="p-cum"></div><ul class="vd-legend" id="p-cum-l"></ul></div>
       <div class="vd-card"><h3>Payments by type</h3><p class="vd-sub"><span class="p-name">—</span>, net of refunds.</p><div class="vd-chart vd-auto" id="p-type"></div></div>
       <div class="vd-card"><h3>Still to collect, by when it's due</h3><p class="vd-sub">Open invoices right now, so it doesn't change with the period.</p><div class="vd-chart vd-auto" id="p-recv"></div><ul class="vd-legend" id="p-recv-l"></ul></div>
     </div>
@@ -448,7 +448,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     const y = y0.range([H - m.b, m.t]);
     svg.attr('viewBox', `0 0 ${W} ${H}`);
     svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(o.fmtAxis)).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('.tick text').attr('x', -6));
-    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.min(8, Math.floor(W / 60))).tickFormat((d) => 'Day ' + d).tickSizeOuter(0)).call((g) => g.select('.domain').style('stroke', 'var(--axis)')).call((g) => g.selectAll('.tick line').remove());
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.min(8, Math.floor(W / 60))).tickFormat((d) => (Number.isInteger(d) ? (o.xName ? o.xName(d) : 'Day ' + d) : '')).tickSizeOuter(0)).call((g) => g.select('.domain').style('stroke', 'var(--axis)')).call((g) => g.selectAll('.tick line').remove());
     const gid = 'g' + Math.random().toString(36).slice(2);
     const grad = svg.append('defs').append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
     grad.append('stop').attr('offset', '0%').style('stop-color', o.series[0].color).style('stop-opacity', 0.22);
@@ -466,7 +466,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
       .on('pointermove', (ev) => {
         const [px] = d3.pointer(ev); const d = Math.max(1, Math.min(days, Math.round(x.invert(px))));
         rule.attr('x1', x(d)).attr('x2', x(d)).style('opacity', 1);
-        tp.show(ev, 'Day ' + d, o.series.map((s) => [s.color, s.label, d <= s.values.length ? o.fmtVal(s.values[d - 1]) : '—']));
+        tp.show(ev, o.xName ? o.xName(d) : 'Day ' + d, o.series.map((s) => [s.color, s.label, d <= s.values.length ? o.fmtVal(s.values[d - 1]) : '—']));
       })
       .on('pointerleave', () => { rule.style('opacity', 0); tp.hide(); });
   }
@@ -621,14 +621,31 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     hbars($('#o-stages'), { cats, series: [{ key: 'n', label: 'Opportunities', color: S[0] }], value: (c) => st.get(c), fmtVal: int, rowH: 22, animId: 'o-stages', colorFor: (c) => CLIENT.includes(c) && c !== 'Past Client' ? S[0] : cssv('muted-mark'), aria: 'Opportunities by stage' });
   }
 
+  // Running total that follows the period: this/last month = by day vs the month before; last 12 months = by month vs the 12 before; all time = by month since the first record.
+  function cumSpec(P, rows, dateKey, color, valFn) {
+    const val = valFn || (() => 1);
+    if (P.short === 'this month' || P.short === 'last month') {
+      const a = P.month, b = P.prevMonth, isCur = a === TODAY.slice(0, 7);
+      const va = cumulative(rows, dateKey, a, isCur ? +TODAY.slice(8, 10) : null, valFn), vb = cumulative(rows, dateKey, b, null, valFn);
+      return { title: 'day by day: ' + monthName(a) + ' vs ' + monthName(b), sub: 'Running total through the month', legend: [[color, soFar(a), 'line'], [color, monthName(b), 'dash']], series: [{ label: soFar(a), color, values: va, days: va.length }, { label: monthName(b), color, dash: true, values: vb, days: vb.length }] };
+    }
+    const runBy = (months) => { let run = 0; const per = new Map(months.map((m) => [m, 0])); rows.forEach((r) => { const d = r[dateKey]; if (!d) return; const k = d.slice(0, 7); if (per.has(k)) per.set(k, per.get(k) + val(r)); }); return months.map((m) => (run += per.get(m))); };
+    if (P.from) {
+      const cur = lastMonths(12), prev = cur.map((m) => addMonths(m, -12));
+      const va = runBy(cur), vb = runBy(prev);
+      return { title: 'month by month: last 12 months vs the 12 before', sub: 'Running total over 12 months (' + monthShort(cur[0]) + ' to ' + monthShort(cur[11]) + ', dashed: ' + monthShort(prev[0]) + ' to ' + monthShort(prev[11]) + ')', legend: [[color, 'Last 12 months', 'line'], [color, 'The 12 months before', 'dash']], xName: (d) => monthShort(cur[d - 1]) + ' (vs ' + monthShort(prev[d - 1]) + ')', series: [{ label: 'Last 12 months', color, values: va, days: 12 }, { label: 'The 12 months before', color, dash: true, values: vb, days: 12 }] };
+    }
+    const months = []; for (let k = (d3.min(rows, (r) => r[dateKey]) || TODAY).slice(0, 7); k <= TODAY.slice(0, 7); k = addMonths(k, 1)) months.push(k);
+    const va = runBy(months);
+    return { title: 'month by month: all time', sub: 'Running total since ' + monthName(months[0]), legend: [[color, 'All time', 'line']], xName: (d) => monthShort(months[d - 1]), series: [{ label: 'All time', color, values: va, days: months.length }] };
+  }
   function cumMonths(P) { return P.from ? [P.month, P.prevMonth] : [TODAY.slice(0, 7), addMonths(TODAY.slice(0, 7), -1)]; }
 
   function renderLeads(P) {
-    const [a, b] = cumMonths(P); const isCur = a === TODAY.slice(0, 7);
-    const va = cumulative(R.opp, 'lead_date', a, isCur ? +TODAY.slice(8, 10) : null), vb = cumulative(R.opp, 'lead_date', b);
-    $('#l-cum-t').textContent = 'New leads, day by day: ' + monthName(a) + ' vs ' + monthName(b);
-    legend($('#l-cum-l'), [[S[0], soFar(a), 'line'], [S[0], monthName(b), 'dash']]);
-    cumLines($('#l-cum'), { series: [{ label: soFar(a), color: S[0], values: va, days: va.length }, { label: monthName(b), color: S[0], dash: true, values: vb, days: vb.length }], fmtAxis: d3.format(','), fmtVal: int, animId: 'l-cum', aria: 'Running total of new leads by day' });
+    const cl = cumSpec(P, R.opp, 'lead_date', S[0]);
+    $('#l-cum-t').textContent = 'New leads, ' + cl.title; $('#l-cum-s').textContent = cl.sub + '.';
+    legend($('#l-cum-l'), cl.legend);
+    cumLines($('#l-cum'), { series: cl.series, xName: cl.xName, fmtAxis: d3.format(','), fmtVal: int, animId: 'l-cum', aria: 'Running total of new leads, ' + cl.title });
     const rows = leadsIn(P.from, P.to);
     const st = countBy(rows, (r) => r.stage); const sc = Array.from(st.keys()).sort((x, y) => ord(x) - ord(y));
     hbars($('#l-status'), { cats: sc, series: [{ key: 'n', label: 'Leads', color: S[0] }], value: (c) => st.get(c), fmtVal: int, animId: 'l-status', colorFor: (c) => CLIENT.includes(c) ? S[2] : c === 'Lost' ? cssv('muted-mark') : S[0], fmtLabel: (c) => int(st.get(c)) + ' · ' + pct0(st.get(c) / rows.length), aria: 'Leads in the period by current stage' });
@@ -646,12 +663,11 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   }
 
   function renderPayments(P) {
-    const [a, b] = cumMonths(P); const isCur = a === TODAY.slice(0, 7);
     const amt = (r) => r.amount;
-    const va = cumulative(R.tx, 'date', a, isCur ? +TODAY.slice(8, 10) : null, amt), vb = cumulative(R.tx, 'date', b, null, amt);
-    $('#p-cum-t').textContent = 'Payments, day by day: ' + monthName(a) + ' vs ' + monthName(b);
-    legend($('#p-cum-l'), [[S[1], soFar(a), 'line'], [S[1], monthName(b), 'dash']]);
-    cumLines($('#p-cum'), { series: [{ label: soFar(a), color: S[1], values: va, days: va.length }, { label: monthName(b), color: S[1], dash: true, values: vb, days: vb.length }], fmtAxis: money, fmtVal: money2, fmtLatest: money, animId: 'p-cum', aria: 'Running total of payments by day' });
+    const cp = cumSpec(P, R.tx, 'date', S[1], amt);
+    $('#p-cum-t').textContent = 'Payments, ' + cp.title; $('#p-cum-s').textContent = cp.sub + ', net of refunds.';
+    legend($('#p-cum-l'), cp.legend);
+    cumLines($('#p-cum'), { series: cp.series, xName: cp.xName, fmtAxis: money, fmtVal: money2, fmtLatest: money, animId: 'p-cum', aria: 'Running total of payments, ' + cp.title });
     const rows = payIn(P.from, P.to);
     const bt = d3.rollup(rows, (v) => ({ amount: sum(v, amt), n: v.length }), (r) => r.type);
     const tc = PAYT.filter((t) => bt.has(t)).concat(Array.from(bt.keys()).filter((t) => !PAYT.includes(t)));
