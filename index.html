@@ -285,7 +285,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     if (p === 'this') { const prev = addMonths(cur, -1); const pd = Math.min(day, daysIn(prev)); return { name: monthLong(cur) + ' so far', short: 'this month', from: cur + '-01', to: TODAY, cmpFrom: prev + '-01', cmpTo: prev + '-' + pad(pd), cmpName: 'same days last month', month: cur, prevMonth: prev, daily: true }; }
     if (p === 'last') { const m = addMonths(cur, -1), pm = addMonths(cur, -2); return { name: monthName(m), short: 'last month', from: m + '-01', to: m + '-' + pad(daysIn(m)), cmpFrom: pm + '-01', cmpTo: pm + '-' + pad(daysIn(pm)), cmpName: monthName(pm), month: m, prevMonth: pm, daily: true }; }
     if (p === '12m') { const s = addMonths(cur, -11), ps = addMonths(cur, -23), pe = addMonths(cur, -12); return { name: 'Last 12 months', short: 'last 12 months', from: s + '-01', to: TODAY, cmpFrom: ps + '-01', cmpTo: pe + '-' + pad(Math.min(day, daysIn(pe))), cmpName: 'the 12 months before', month: cur, prevMonth: addMonths(cur, -1) }; }
-    if (p && p.slice(0, 2) === 'm:') { const m = p.slice(2), py = addMonths(m, -12), isCur = m === cur, last = isCur ? day : daysIn(m); return { name: monthName(m) + (isCur ? ' so far' : ''), short: monthName(m), daily: true, from: m + '-01', to: m + '-' + pad(last), cmpFrom: py + '-01', cmpTo: py + '-' + pad(Math.min(last, daysIn(py))), cmpName: (isCur ? 'same days of ' : '') + monthName(py), month: m, prevMonth: py }; }
+    if (p && p.slice(0, 2) === 'm:') { const m = p.slice(2), py = addMonths(m, -12), isCur = m === cur, last = isCur ? day : daysIn(m); return { name: monthName(m) + (isCur ? ' so far' : ''), short: monthName(m), daily: true, picked: true, from: m + '-01', to: m + '-' + pad(last), cmpFrom: py + '-01', cmpTo: py + '-' + pad(Math.min(last, daysIn(py))), cmpName: (isCur ? 'same days of ' : '') + monthName(py), month: m, prevMonth: py }; }
     return { name: 'All time', short: 'all time', from: null, to: null, cmpFrom: null, month: cur, prevMonth: addMonths(cur, -1) };
   }
   const inRange = (d, from, to) => !!d && (!from || d >= from) && (!to || d <= to);
@@ -583,11 +583,12 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
       s.textContent = (up ? '▲ ' : '▼ ') + o.deltaText; note.append(s, document.createTextNode(' ' + o.vs));
     } else note.textContent = o.note || '';
     c.append(l, n, note);
-    if (o.spark) { const sp = document.createElement('div'); sp.className = 'vd-spark'; sp.title = 'Last 12 months'; c.appendChild(sp); parent.appendChild(c); sparkline(sp, o.spark, o.sparkColor || S[0]); }
+    if (o.spark) { const sp = document.createElement('div'); sp.className = 'vd-spark'; sp.title = TILE_SPARK_TITLE; c.appendChild(sp); parent.appendChild(c); sparkline(sp, o.spark, o.sparkColor || S[0]); }
     else parent.appendChild(c);
   }
   function deltaInfo(now, then, fmt) { if (then == null) return {}; const diff = now - then; const rel = then ? Math.abs(diff / then) : null; return { delta: diff, deltaText: rel != null ? d3.format('.0%')(rel) : fmt(Math.abs(diff)) }; }
 
+  let TILE_SPARK_TITLE = 'Last 12 months';
   function renderTiles(P) {
     const el = $('#tiles'); el.replaceChildren();
     const has = !!P.from, m12 = lastMonths(12);
@@ -597,8 +598,10 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     const wus = wuIn(P.from, P.to), wusC = has ? wuIn(P.cmpFrom, P.cmpTo) : null;
     const pctRows = wus.filter((r) => r.pct != null);
     const vs = has ? 'vs ' + P.cmpName : '';
-    const spark = (rows, key, fn) => Array.from(monthly(rows, key, m12, fn).values());
-    const avgSpark = m12.map((m) => { const v = R.wu.filter((r) => r.date && r.date.slice(0, 7) === m && r.pct != null); return v.length ? d3.mean(v, (r) => r.pct) : 0; });
+    const SB = P.picked ? buckets(P) : null;
+    TILE_SPARK_TITLE = P.picked ? 'Each day of ' + monthName(P.month) : 'Last 12 months';
+    const spark = (rows, key, fn) => Array.from((SB ? bucketed(rows, key, SB, fn) : monthly(rows, key, m12, fn)).values());
+    const avgSpark = (SB ? SB.cats : m12).map((c) => { const v = R.wu.filter((r) => r.date && (SB ? r.date.slice(0, 10) === c : r.date.slice(0, 7) === c) && r.pct != null); return v.length ? d3.mean(v, (r) => r.pct) : 0; });
     tile(el, { label: 'New leads', value: int(leads), vs, ...deltaInfo(leads, leadsC, int), note: 'By opportunity date', spark: spark(R.opp, 'lead_date'), sparkColor: S[0] });
     tile(el, { label: 'Clients signed', value: int(signed), vs, ...deltaInfo(signed, signedC, int), note: 'By signed date', spark: spark(R.opp, 'signed_date'), sparkColor: S[2] });
     tile(el, { label: 'Payments', value: money2(paid), money: true, vs, ...deltaInfo(paid, paidC, money0), note: 'Net of refunds', spark: spark(R.tx, 'date', (r) => r.amount), sparkColor: S[1] });
@@ -774,7 +777,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     const vs = cm ? 'vs ' + (cm.length === 1 ? monthName(cm[0]) : P.cmpName) : '';
     const m12 = span(addMonths(last, -11), last);
     [['impressions', 'Impressions'], ['followers', 'New followers'], ['engagements', 'Engagements']].forEach(([f, label], i) => {
-      const base = { label: label + ' · ' + P.short, spark: m12.map((m) => v(m, 'Annie', f) + v(m, 'Colin', f)), sparkColor: S[[0, 2, 6][i]] };
+      const base = { label: label + ' · ' + P.short, spark: P.picked ? null : m12.map((m) => v(m, 'Annie', f) + v(m, 'Colin', f)), sparkColor: S[[0, 2, 6][i]] };
       if (!pHas) { tile(tl, Object.assign(base, { value: '—', note: monthName(pm[pm.length - 1]) + ' not added yet' })); return; }
       const now = tot(pm, f), then = cHas ? tot(cm, f) : null;
       tile(tl, Object.assign(base, { value: int(now), vs, note: 'Annie ' + int(tot(pm, f, 'Annie')) + ' · Colin ' + int(tot(pm, f, 'Colin')) }, deltaInfo(now, then, int)));
@@ -782,9 +785,9 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 
     // Monthly charts: the period's months; a single month is shown with the 11 months before it
     const end = pm[pm.length - 1] > last ? last : pm[pm.length - 1];
-    const months = pm.length >= 12 ? pm.filter((m) => m >= first && m <= last) : span(addMonths(end, -11), end).filter((m) => m >= first);
+    const months = P.picked ? pm.filter((m) => m >= first && m <= last) : pm.length >= 12 ? pm.filter((m) => m >= first && m <= last) : span(addMonths(end, -11), end).filter((m) => m >= first);
     const rangeTxt = months.length ? monthShort(months[0]) + ' to ' + monthShort(months[months.length - 1]) : '';
-    $$('.li-range').forEach((e) => { e.textContent = (pm.length >= 12 ? P.name : 'Last 12 months') + ' (' + rangeTxt + ')'; });
+    $$('.li-range').forEach((e) => { e.textContent = P.picked ? P.name + (months.length ? '' : ' (not added yet)') : (pm.length >= 12 ? P.name : 'Last 12 months') + ' (' + rangeTxt + ')'; });
     const opts = (f, id, aria, axis) => ({ cats: months, series: LI, value: (m, k) => v(m, k, f), total: true, fmtAxis: axis, fmtVal: int, fmtCat: monthShort, fmtTip: monthName, latest: true, animId: id, aria });
     ['#li-imp-l', '#li-fol-l', '#li-eng-l'].forEach((l) => legend($(l), LI.map((c) => [c.color, c.label])));
     columns($('#li-imp'), opts('impressions', 'li-imp', 'LinkedIn impressions per month, Annie and Colin', d3.format('~s')));
