@@ -43,6 +43,15 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 .vd-btn { font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #f4f6f9; cursor: pointer; }
 .vd-btn:hover { background: rgba(255,255,255,.12); }
 .vd-btn:disabled { opacity: .55; cursor: default; }
+.vd-pick { font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 8px 6px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #f4f6f9; cursor: pointer; }
+.vd-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.vd-pick.vd-on { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.vd-pick option, .vd-pick optgroup { color: #14202f; background: #fff; }
+.vd-card { position: relative; }
+body.vd-syncing .vd-card::after { content: var(--vd-sync, 'Syncing'); position: absolute; top: 8px; right: 10px; z-index: 4; font-size: 10px; font-weight: 600; color: var(--muted); background: radial-gradient(circle at 9px 50%, var(--gold) 3px, transparent 3.5px), var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 17px; white-space: nowrap; pointer-events: none; animation: vdsync 1.4s ease-in-out infinite; }
+body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px; height: 7px; padding: 0; border: 0; background: var(--gold); box-shadow: 0 0 0 3px rgba(217,165,66,.2); }
+@keyframes vdsync { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { body.vd-syncing .vd-card::after { animation: none; } }
 .vd-status { font-size: 11px; color: #9fb0c5; display: inline-flex; align-items: center; gap: 6px; }
 .vd-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2fbf47; box-shadow: 0 0 0 3px rgba(47,191,71,.18); }
 .vd-status.vd-wait::before { background: var(--gold); box-shadow: 0 0 0 3px rgba(217,165,66,.2); }
@@ -133,6 +142,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
         <button type="button" data-p="12m" aria-pressed="false">Last 12 months</button>
         <button type="button" data-p="all" aria-pressed="false">All time</button>
       </div>
+      <select class="vd-pick" id="month" aria-label="Pick a month"><option value="">Pick a month…</option></select>
       <div class="vd-seg" role="group" aria-label="Theme" id="theme">
         <button type="button" data-th="light" aria-pressed="false">Light</button>
         <button type="button" data-th="dark" aria-pressed="false">Dark</button>
@@ -220,6 +230,8 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     <ul>
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
       <li>The period switch changes the top numbers and every chart except the four marked "right now" (stages, clients by status, clients by coach, still to collect), which are today's snapshot. Trend charts show days for This month and Last month, and months for Last 12 months and All time. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
+      <li>"Pick a month" shows any single month, compared with the same month a year earlier (for the current month, the same days of last year). Its charts show days, like This month.</li>
+      <li>The page keeps a saved copy of the last numbers on this computer, so it opens straight away. While it syncs with Notion, each card shows a small "Syncing" badge with the time of the numbers it is showing, and the cards update in place when the new numbers arrive.</li>
       <li>New leads count by Opportunity Date, clients signed by Signed Date. Current clients = Onboarding, Active Client or On Hold. Duplicates and tests are left out.</li>
       <li>The LinkedIn tab shows Annie and Colin only, from their Overall LinkedIn Data Summary databases (one row per month, built from the monthly LinkedIn analytics). Because the numbers are monthly, the period switch counts whole months: "This month" is the current month (empty until it is added) compared with all of last month.</li>
       <li>Sales calls with new leads count each lead’s first sales call that was held (the Opportunities formulas First Sales Call Held At and First Sales Call Coach, from the read.ai recordings). A call shows up once its recording is linked to the lead.</li>
@@ -270,9 +282,10 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
 
   function periodOf(p) {
     const cur = TODAY.slice(0, 7), day = +TODAY.slice(8, 10);
-    if (p === 'this') { const prev = addMonths(cur, -1); const pd = Math.min(day, daysIn(prev)); return { name: monthLong(cur) + ' so far', short: 'this month', from: cur + '-01', to: TODAY, cmpFrom: prev + '-01', cmpTo: prev + '-' + pad(pd), cmpName: 'same days last month', month: cur, prevMonth: prev }; }
-    if (p === 'last') { const m = addMonths(cur, -1), pm = addMonths(cur, -2); return { name: monthName(m), short: 'last month', from: m + '-01', to: m + '-' + pad(daysIn(m)), cmpFrom: pm + '-01', cmpTo: pm + '-' + pad(daysIn(pm)), cmpName: monthName(pm), month: m, prevMonth: pm }; }
+    if (p === 'this') { const prev = addMonths(cur, -1); const pd = Math.min(day, daysIn(prev)); return { name: monthLong(cur) + ' so far', short: 'this month', from: cur + '-01', to: TODAY, cmpFrom: prev + '-01', cmpTo: prev + '-' + pad(pd), cmpName: 'same days last month', month: cur, prevMonth: prev, daily: true }; }
+    if (p === 'last') { const m = addMonths(cur, -1), pm = addMonths(cur, -2); return { name: monthName(m), short: 'last month', from: m + '-01', to: m + '-' + pad(daysIn(m)), cmpFrom: pm + '-01', cmpTo: pm + '-' + pad(daysIn(pm)), cmpName: monthName(pm), month: m, prevMonth: pm, daily: true }; }
     if (p === '12m') { const s = addMonths(cur, -11), ps = addMonths(cur, -23), pe = addMonths(cur, -12); return { name: 'Last 12 months', short: 'last 12 months', from: s + '-01', to: TODAY, cmpFrom: ps + '-01', cmpTo: pe + '-' + pad(Math.min(day, daysIn(pe))), cmpName: 'the 12 months before', month: cur, prevMonth: addMonths(cur, -1) }; }
+    if (p && p.slice(0, 2) === 'm:') { const m = p.slice(2), py = addMonths(m, -12), isCur = m === cur, last = isCur ? day : daysIn(m); return { name: monthName(m) + (isCur ? ' so far' : ''), short: monthName(m), daily: true, from: m + '-01', to: m + '-' + pad(last), cmpFrom: py + '-01', cmpTo: py + '-' + pad(Math.min(last, daysIn(py))), cmpName: (isCur ? 'same days of ' : '') + monthName(py), month: m, prevMonth: py }; }
     return { name: 'All time', short: 'all time', from: null, to: null, cmpFrom: null, month: cur, prevMonth: addMonths(cur, -1) };
   }
   const inRange = (d, from, to) => !!d && (!from || d >= from) && (!to || d <= to);
@@ -546,7 +559,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   // Trend charts follow the period: This month / Last month = per day, Last 12 months = per month, All time = per month since the first record.
   function buckets(P, firstDate) {
     const cur = TODAY.slice(0, 7);
-    if (P.short === 'this month' || P.short === 'last month') {
+    if (P.daily) {
       const ym = P.month, n = ym === cur ? +TODAY.slice(8, 10) : daysIn(ym);
       return { day: true, cats: d3.range(1, n + 1).map((d) => ym + '-' + pad(d)), key: (d) => (d ? d.slice(0, 10) : null), fmtCat: (c) => String(+c.slice(8)), fmtTip: (c) => d3.utcFormat('%a %b %-d, %Y')(new Date(c + 'T00:00:00Z')), label: (ym === cur ? monthName(ym) + ' so far' : monthName(ym)) + ', per day', unit: 'day' };
     }
@@ -629,7 +642,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   // Running total that follows the period: this/last month = by day vs the month before; last 12 months = by month vs the 12 before; all time = by month since the first record.
   function cumSpec(P, rows, dateKey, color, valFn) {
     const val = valFn || (() => 1);
-    if (P.short === 'this month' || P.short === 'last month') {
+    if (P.daily) {
       const a = P.month, b = P.prevMonth, isCur = a === TODAY.slice(0, 7);
       const va = cumulative(rows, dateKey, a, isCur ? +TODAY.slice(8, 10) : null, valFn), vb = cumulative(rows, dateKey, b, null, valFn);
       return { title: 'day by day: ' + monthName(a) + ' vs ' + monthName(b), sub: 'Running total through the month', legend: [[color, soFar(a), 'line'], [color, monthName(b), 'dash']], series: [{ label: soFar(a), color, values: va, days: va.length }, { label: monthName(b), color, dash: true, values: vb, days: vb.length }] };
@@ -784,6 +797,23 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
     hbars($('#li-tot'), { cats: LI.map((c) => c.key), series: [{ key: 'i', label: 'Impressions', color: S[0] }], value: (c) => tot(pm, 'impressions', c), fmtVal: int, colorFor: (c) => LI.find((x) => x.key === c).color, fmtLabel: (c) => int(tot(pm, 'impressions', c)) + ' · ' + int(tot(pm, 'followers', c)) + ' followers', extra: (c) => [[null, 'Engagements', int(tot(pm, 'engagements', c))]], animId: 'li-tot', aria: 'LinkedIn impressions in the period, Annie and Colin' });
   }
 
+  // Month picker: every month from the first record to now, newest first, grouped by year.
+  function fillMonths() {
+    const sel = $('#month'); if (!sel || !R) return;
+    const first = d3.min([firstOf(R.opp, 'lead_date'), firstOf(R.tx, 'date')].filter(Boolean)) || TODAY;
+    const months = []; for (let k = TODAY.slice(0, 7); k >= first.slice(0, 7); k = addMonths(k, -1)) months.push(k);
+    const head = document.createElement('option'); head.value = ''; head.textContent = 'Pick a month…';
+    const groups = d3.groups(months, (m) => m.slice(0, 4)).map(([y, ms]) => { const g = document.createElement('optgroup'); g.label = y; ms.forEach((m) => { const o = document.createElement('option'); o.value = 'm:' + m; o.textContent = monthName(m); g.appendChild(o); }); return g; });
+    sel.replaceChildren(head, ...groups);
+    if (PERIOD.slice(0, 2) === 'm:' && !months.includes(PERIOD.slice(2))) PERIOD = 'this';
+    showPeriod();
+  }
+  function showPeriod() {
+    $$('#period button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === PERIOD)));
+    const sel = $('#month'); if (!sel) return;
+    const picked = PERIOD.slice(0, 2) === 'm:'; sel.value = picked ? PERIOD : ''; sel.classList.toggle('vd-on', picked);
+  }
+
   function render() {
     if (!D) return;
     const P = periodOf(PERIOD);
@@ -796,42 +826,60 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13.5px/1.
   }
 
   // ---------- controls ----------
-  function setPeriod(p) { PERIOD = p; $$('#period button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p))); try { localStorage.setItem('vd-period', p); } catch (e) {} render(); }
+  function setPeriod(p) { PERIOD = p; showPeriod(); try { localStorage.setItem('vd-period', p); } catch (e) {} render(); }
   function setTab(t) { TAB = t; $$('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t))); $$('section[data-tab]').forEach((s) => { s.hidden = s.dataset.tab !== t; }); try { localStorage.setItem('vd-tab', t); } catch (e) {} render(); }
   function setTheme(t) { THEME = t; try { localStorage.setItem('vd-theme', t); } catch (e) {} applyTheme(); render(); }
   $$('#period button').forEach((b) => b.addEventListener('click', () => setPeriod(b.dataset.p)));
+  $('#month').addEventListener('change', (e) => { if (e.target.value) setPeriod(e.target.value); else showPeriod(); });
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t)));
   $$('#theme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.th)));
 
   const status = $('#status'), btn = $('#refresh');
   let loading = false;
+  // Saved copy of the last numbers, so the page opens instantly. Only used with the same access key.
+  const CACHE = 'vd-cache';
+  const fp = (k) => { let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const whenTxt = (iso) => { const d = new Date(iso), now = new Date(); const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t; };
+  const shortWhen = (iso) => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+  function syncing(on) {
+    document.body.classList.toggle('vd-syncing', on && !!D);
+    if (D) document.body.style.setProperty('--vd-sync', JSON.stringify('Syncing · ' + shortWhen(D.generatedAt)));
+  }
+  function useData(d) { D = d; prepare(); fillMonths(); render(); }
+  function saveCache() { try { localStorage.setItem(CACHE, JSON.stringify({ fp: fp(key), d: D })); } catch (e) {} }
+  function loadCache() {
+    if (!key) return;
+    try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.fp === fp(key) && c.d && c.d.rows) useData(c.d); } catch (e) {}
+  }
   async function load(force) {
     if (!key) { status.textContent = 'This link is missing its access key.'; status.className = 'vd-status vd-err'; return; }
     if (loading) return; loading = true; btn.disabled = true;
     status.className = 'vd-status vd-wait';
-    status.textContent = D ? 'Updating…' : 'Loading from Notion (first load can take ~15 s)…';
+    status.textContent = D ? 'Syncing… showing numbers from ' + whenTxt(D.generatedAt) : 'Loading from Notion (first load can take ~25 s)…';
+    syncing(true);
     try {
       const res = await fetch(ENDPOINT + '?key=' + encodeURIComponent(key) + (force ? '&refresh=1' : ''), { cache: 'no-store' });
       if (res.status === 401) throw new Error('This link\'s access key is not valid.');
       if (!res.ok) throw new Error('Notion data request failed (' + res.status + ').');
       const d = await res.json();
       if (!d.rows) throw new Error('The data feed is out of date.');
-      D = d; prepare(); render();
+      useData(d); saveCache();
       status.className = 'vd-status';
-      status.textContent = 'Live · ' + new Date(D.generatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      status.textContent = 'Live · ' + whenTxt(D.generatedAt);
     } catch (e) {
       status.className = 'vd-status vd-err';
-      status.textContent = (D ? 'Could not update: ' : 'Could not load: ') + e.message;
-    } finally { loading = false; btn.disabled = false; }
+      status.textContent = D ? 'Could not update (' + e.message + ') Showing numbers from ' + whenTxt(D.generatedAt) + '.' : 'Could not load: ' + e.message;
+    } finally { loading = false; btn.disabled = false; syncing(false); }
   }
   btn.addEventListener('click', () => load(true));
   setInterval(() => { if (!document.hidden) load(false); }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && D && Date.now() - new Date(D.generatedAt) > 5 * 60 * 1000) load(false); });
   let rt, lastW = 0; new ResizeObserver(() => { const w = document.body.clientWidth; if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(render, 120); }).observe(document.body);
-  $$('#period button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === PERIOD)));
+  showPeriod();
   $$('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === TAB)));
   $$('section[data-tab]').forEach((s) => { s.hidden = s.dataset.tab !== TAB; });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (D) render(); });
+  loadCache();
   load(false);
 })();
 </script>
