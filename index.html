@@ -150,6 +150,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
         <button type="button" data-p="all" aria-pressed="false">All time</button>
       </div>
       <select class="vd-pick" id="month" aria-label="Pick a month"><option value="">Pick a month…</option></select>
+      <select class="vd-pick" id="coach" aria-label="Coach"><option value="all">Whole team</option><option>Annie</option><option>Andrew</option><option>Pierre</option><option>Tommy</option><option>Colin</option></select>
       <div class="vd-seg" role="group" aria-label="Theme" id="theme">
         <button type="button" data-th="light" aria-pressed="false">Light</button>
         <button type="button" data-th="dark" aria-pressed="false">Dark</button>
@@ -238,6 +239,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     <ul>
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
       <li>The period switch changes the top numbers and every chart except the four marked "right now" (stages, clients by status, clients by coach, still to collect), which are today's snapshot. When a past month is picked, those four charts and the Current clients, Offboarding and Still to collect cards are hidden, because Notion only knows where things stand today. Trend charts show days for This month and Last month, and months for Last 12 months and All time. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
+      <li>The coach menu shows the whole team or one coach: leads, funnel and clients by the lead's assigned coach, payments and open invoices by the coach credited with the payment (commission coach), wrap-ups by the wrap-up's coach, sales calls by the coach who ran the call, and LinkedIn for Annie and Colin only.</li>
       <li>"Pick a month" shows any single month, compared with the same month a year earlier (for the current month, the same days of last year). Its charts show days, like This month.</li>
       <li>The page keeps a saved copy of the last numbers on this computer, so it opens straight away. While it syncs with Notion, each card shows a small "Syncing" badge with the time of the numbers it is showing, and the cards update in place when the new numbers arrive.</li>
       <li>New leads count by Opportunity Date, clients signed by Signed Date. Current clients = Onboarding, Active Client or On Hold. Duplicates and tests are left out.</li>
@@ -586,7 +588,16 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   }
   const contractEnd = (r) => { const e = addMonths(r.signed_date.slice(0, 7), 6) + r.signed_date.slice(7); return e > TODAY ? TODAY : e; };
 
-  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); R = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly') }; TODAY = D.today; }
+  let RA = null, COACH_F = 'all';
+  try { COACH_F = localStorage.getItem('vd-coach') || 'all'; } catch (e) {}
+  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); RA = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly') }; TODAY = D.today; applyCoach(); }
+  // One coach: leads by assigned coach, payments and open invoices by commission coach, wrap-ups by the wrap-up's coach, LinkedIn by coach.
+  function applyCoach() {
+    if (!RA) return;
+    if (COACH_F === 'all') { R = RA; return; }
+    const mine = (r) => r.coach === COACH_F;
+    R = { opp: RA.opp.filter(mine), tx: RA.tx.filter(mine), inv: RA.inv.filter(mine), wu: RA.wu.filter(mine), li: RA.li.filter(mine) };
+  }
   const leadsIn = (f, t) => R.opp.filter((r) => inRange(r.lead_date, f, t));
   const signedIn = (f, t) => R.opp.filter((r) => inRange(r.signed_date, f, t));
   const payIn = (f, t) => R.tx.filter((r) => inRange(r.date, f, t));
@@ -722,7 +733,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     hbars($('#l-src'), { cats: Array.from(srcRows.keys()), series: [{ key: 'won', label: 'Became clients', color: S[2] }, { key: 'rest', label: 'Not (yet) clients', color: S[0] }], value: (c, k) => { const v = srcRows.get(c); return k === 'won' ? v.won : v.leads - v.won; }, fmtVal: int, animId: 'l-src', fmtLabel: (c) => { const v = srcRows.get(c); return int(v.leads) + (v.won ? ' · ' + int(v.won) + ' won' : ''); }, aria: 'Leads by source and how many became clients' });
     // Sales calls with new leads: each lead's first sales call that was held, by the coach who ran it
     const CALLC = ['Annie', 'Andrew', 'Pierre', 'Tommy', 'Colin'];
-    const calls = R.opp.filter((r) => r.call_date);
+    const calls = (COACH_F === 'all' ? RA.opp : RA.opp.filter((r) => r.call_coach === COACH_F)).filter((r) => r.call_date);
     const cIn = calls.filter((r) => inRange(r.call_date, P.from, P.to)), cCmp = P.cmpFrom ? calls.filter((r) => inRange(r.call_date, P.cmpFrom, P.cmpTo)) : null;
     const byC = countBy(cIn, (r) => r.call_coach || 'Unknown'), byCmp = cCmp ? countBy(cCmp, (r) => r.call_coach || 'Unknown') : null;
     const cc = CALLC.filter((c) => byC.has(c)).concat(Array.from(byC.keys()).filter((c) => !CALLC.includes(c)));
@@ -798,8 +809,9 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   function renderLinkedIn(P) {
     const note = $('#li-note'); note.replaceChildren();
     const ids = ['#li-tiles', '#li-imp', '#li-fol', '#li-eng', '#li-tot'];
+    if (COACH_F !== 'all' && !['Annie', 'Colin'].includes(COACH_F)) { note.textContent = 'LinkedIn numbers are only collected for Annie and Colin so far. Pick Whole team, Annie or Colin.'; ids.forEach((c) => $(c).replaceChildren()); return; }
     if (!R.li.length) { note.textContent = 'No LinkedIn numbers came through. Check that the n8n Notion connection can read Annie’s and Colin’s Overall LinkedIn Data Summary.'; ids.forEach((c) => $(c).replaceChildren()); return; }
-    const LI = [{ key: 'Annie', label: 'Annie', color: S[1] }, { key: 'Colin', label: 'Colin', color: S[0] }];
+    const LI = [{ key: 'Annie', label: 'Annie', color: S[1] }, { key: 'Colin', label: 'Colin', color: S[0] }].filter((c) => COACH_F === 'all' || c.key === COACH_F);
     const get = new Map(R.li.map((r) => [r.month + '|' + r.coach, r]));
     const v = (m, k, f) => { const r = get.get(m + '|' + k); return r ? r[f] : 0; };
     const hasM = (m) => get.has(m + '|Annie') || get.has(m + '|Colin');
@@ -871,6 +883,9 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 
   function render() {
     if (!D) return;
+    applyCoach();
+    const cs = $('#coach'); if (cs) { cs.value = COACH_F; cs.classList.toggle('vd-on', COACH_F !== 'all'); }
+    $('.vd-title').textContent = COACH_F === 'all' ? 'Live Dashboard' : 'Live Dashboard · ' + COACH_F;
     const P = periodOf(PERIOD);
     document.body.classList.toggle('vd-past', !!P.picked && P.month !== TODAY.slice(0, 7));
     renderTiles(P);
@@ -888,13 +903,14 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   $$('#period button').forEach((b) => b.addEventListener('click', () => setPeriod(b.dataset.p)));
   $('#month').addEventListener('change', (e) => { if (e.target.value) setPeriod(e.target.value); else showPeriod(); });
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t)));
+  $('#coach').addEventListener('change', (e) => { COACH_F = e.target.value || 'all'; try { localStorage.setItem('vd-coach', COACH_F); } catch (er) {} render(); });
   $$('#fun-mode button').forEach((b) => b.addEventListener('click', () => { FUNNEL_MODE = b.dataset.f; try { localStorage.setItem('vd-funnel', FUNNEL_MODE); } catch (e) {} render(); }));
   $$('#theme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.th)));
 
   const status = $('#status'), btn = $('#refresh');
   let loading = false;
   // Saved copy of the last numbers, so the page opens instantly. Only used with the same access key.
-  const CACHE = 'vd-cache-v2';
+  const CACHE = 'vd-cache-v3';
   const fp = (k) => { let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return h.toString(36); };
   const whenTxt = (iso) => { const d = new Date(iso), now = new Date(); const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t; };
   const shortWhen = (iso) => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
