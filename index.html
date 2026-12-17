@@ -86,6 +86,16 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 .vd-chart .vd-val { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .vd-chart .vd-latest { fill: var(--fg); font-size: 11px; font-weight: 700; font-family: inherit; }
 .vd-fun { font-size: 12px; }
+.vd-sat { font-size: 12px; }
+.vd-sat-s { margin: 4px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.vd-sat-s b { color: var(--fg); }
+.vd-sat-r { display: grid; grid-template-columns: 170px minmax(0, 1fr) 52px; align-items: center; gap: 8px; margin: 6px 0; }
+.vd-sat-r .vd-sat-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vd-sat-t { height: 14px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.vd-sat-b { height: 100%; border-radius: 4px; background: var(--gold); }
+.vd-sat table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.vd-sat th, .vd-sat td { text-align: left; padding: 4px 6px; border-top: 1px solid var(--line); }
+.vd-sat th { color: var(--muted); font-weight: 600; font-size: 11px; }
 .vd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .vd-mini { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .vd-mini button { font: inherit; font-size: 10.5px; font-weight: 600; padding: 3px 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
@@ -216,6 +226,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     <div class="vd-grid" style="margin-top:10px">
       <div class="vd-card"><h3>Wrap-ups</h3><p class="vd-sub" id="c-wraps-s">—</p><div class="vd-chart" id="c-wraps"></div><ul class="vd-legend" id="c-wraps-l"></ul></div>
       <div class="vd-card"><h3>Average year-1 raise</h3><p class="vd-sub" id="c-raise-s">—</p><div class="vd-chart" id="c-raise"></div></div>
+      <div class="vd-card" style="grid-column: 1 / -1"><h3>Client satisfaction (end-of-service survey)</h3><p class="vd-sub" id="c-sat-s">—</p><div class="vd-chart vd-auto" id="c-sat"></div></div>
       <div class="vd-card" style="grid-column: 1 / -1"><h3>Raise rate by the year clients signed</h3><p class="vd-sub" id="c-cohort-s">Every signed client, by what happened to them. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-cohort"></div><ul class="vd-legend" id="c-cohort-l"></ul></div>
       <div class="vd-card"><h3>Wrap-ups by seniority</h3><p class="vd-sub"><span class="p-name">—</span>, with average raise.</p><div class="vd-chart vd-auto" id="c-sen"></div></div>
     </div>
@@ -239,6 +250,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     <ul>
       <li>Everything is read from the Notion databases Opportunities, Transactions, Invoices and Wrap-up Docs when the page opens and every 5 minutes after. Results are reused for up to 5 minutes between readers; "Refresh now" always reads Notion fresh.</li>
       <li>The period switch changes the top numbers and every chart except the four marked "right now" (stages, clients by status, clients by coach, still to collect), which are today's snapshot. When a past month is picked, those four charts and the Current clients, Offboarding and Still to collect cards are hidden, because Notion only knows where things stand today. Trend charts show days for This month and Last month, and months for Last 12 months and All time. "This month" is compared with the same days of last month; "Last month" with the month before; "Last 12 months" with the 12 months before. Small lines in the top cards show the last 12 months.</li>
+      <li>Client satisfaction comes from the end-of-service feedback form linked from the wrap-up docs (Valued Feedback Form). Each answer is matched to the client's coach by email or full name inside n8n; names and emails never reach this page. Test answers are left out.</li>
       <li>The coach menu shows the whole team or one coach: leads, funnel and clients by the lead's assigned coach, payments and open invoices by the coach credited with the payment (commission coach), wrap-ups by the wrap-up's coach, sales calls by the coach who ran the call, and LinkedIn for Annie and Colin only.</li>
       <li>"Pick a month" shows any single month, compared with the same month a year earlier (for the current month, the same days of last year). Its charts show days, like This month.</li>
       <li>The page keeps a saved copy of the last numbers on this computer, so it opens straight away. While it syncs with Notion, each card shows a small "Syncing" badge with the time of the numbers it is showing, and the cards update in place when the new numbers arrive.</li>
@@ -590,13 +602,13 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 
   let RA = null, COACH_F = 'all';
   try { COACH_F = localStorage.getItem('vd-coach') || 'all'; } catch (e) {}
-  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); RA = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly') }; TODAY = D.today; applyCoach(); }
+  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); RA = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly'), fb: opt('fb') }; TODAY = D.today; applyCoach(); }
   // One coach: leads by assigned coach, payments and open invoices by commission coach, wrap-ups by the wrap-up's coach, LinkedIn by coach.
   function applyCoach() {
     if (!RA) return;
     if (COACH_F === 'all') { R = RA; return; }
     const mine = (r) => r.coach === COACH_F;
-    R = { opp: RA.opp.filter(mine), tx: RA.tx.filter(mine), inv: RA.inv.filter(mine), wu: RA.wu.filter(mine), li: RA.li.filter(mine) };
+    R = { opp: RA.opp.filter(mine), tx: RA.tx.filter(mine), inv: RA.inv.filter(mine), wu: RA.wu.filter(mine), li: RA.li.filter(mine), fb: RA.fb.filter(mine) };
   }
   const leadsIn = (f, t) => R.opp.filter((r) => inRange(r.lead_date, f, t));
   const signedIn = (f, t) => R.opp.filter((r) => inRange(r.signed_date, f, t));
@@ -775,6 +787,38 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     mults($('#p-mults'), PAY.map((s, i) => { const mm = bucketed(R.tx.filter((r) => payGroup(r.type) === s.key), 'date', B2, amt); return { title: s.label, note: money0(sum(Array.from(mm.values()))) + ' in this period', cats: B2.cats, value: (m) => mm.get(m), color: s.color, fmtVal: money2, fmtTip: B2.fmtTip, animId: 'p-m' + i }; }));
   }
 
+  // End-of-service survey (Valued Feedback Form). Scores 1-5; matched to the client's coach in n8n.
+  function satisfaction(P) {
+    const el = $('#c-sat'); el.replaceChildren();
+    const all = R.fb.filter((r) => inRange(r.date, P.from, P.to));
+    const scored = all.filter((r) => r.overall_score != null);
+    const wraps = wuIn(P.from, P.to).length;
+    const avg = (k, rows) => { const v = rows.map((r) => r[k]).filter((x) => x != null); return v.length ? d3.mean(v) : null; };
+    const f1 = (v) => (v == null ? '—' : d3.format('.1f')(v));
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    $('#c-sat-s').textContent = P.name + ' · answers to the 1 to 5 questions (asked since April 2026) in the feedback form linked from every wrap-up doc.';
+    if (!all.length) return msg(el, 'No survey answers in this period.');
+    const box = mk('div', 'vd-sat');
+    const refer = all.filter((r) => r.refer === 'Definitely').length;
+    const sum = mk('p', 'vd-sat-s');
+    [[int(all.length), 'b'], [all.length === 1 ? ' client answered' : ' clients answered', null], [wraps ? ' (' + int(wraps) + ' wrap-ups in the period)' : '', null], ['. ', null], [int(refer), 'b'], [' of ' + int(all.length) + ' would definitely refer us.', null]]
+      .forEach(([t, b]) => sum.append(b ? mk('b', null, t) : document.createTextNode(t)));
+    if (scored.length < 5) sum.append(document.createTextNode(' Only a few answers so far, so one answer moves the averages a lot.'));
+    box.append(sum);
+    [['Experience with the coach', 'coach_score'], ['Value to the negotiation', 'value_score'], ['Overall satisfaction', 'overall_score']].forEach(([label, k]) => {
+      const a = avg(k, scored); const r = mk('div', 'vd-sat-r');
+      const t = mk('div', 'vd-sat-t'); const b = mk('div', 'vd-sat-b'); b.style.width = (a == null ? 0 : a / 5 * 100).toFixed(1) + '%'; t.append(b);
+      r.append(mk('span', null, label), t, mk('span', 'vd-sat-n', a == null ? '—' : f1(a) + ' / 5'));
+      box.append(r);
+    });
+    if (COACH_F === 'all' && scored.length) {
+      const by = d3.groups(scored, (r) => r.coach).sort((x, y) => y[1].length - x[1].length);
+      const tb = mk('table'); const hr = mk('tr'); ['Coach', 'Answers', 'With the coach', 'Value', 'Overall'].forEach((h) => hr.append(mk('th', null, h))); tb.append(hr);
+      by.forEach(([c, rows]) => { const tr = mk('tr'); [c, int(rows.length), f1(avg('coach_score', rows)), f1(avg('value_score', rows)), f1(avg('overall_score', rows))].forEach((v) => tr.append(mk('td', null, v))); tb.append(tr); });
+      box.append(tb);
+    }
+    el.append(box);
+  }
   function renderClients(P) {
     const st = countBy(R.opp, (r) => r.stage);
     hbars($('#c-status'), { cats: CLIENT.filter((s) => st.has(s)), series: [{ key: 'n', label: 'Clients', color: S[0] }], value: (c) => st.get(c), fmtVal: int, animId: 'c-status', colorFor: (c) => c === 'Past Client' ? cssv('muted-mark') : S[0], aria: 'Clients by status' });
@@ -783,6 +827,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     const coaches = Array.from(bc.keys()).sort((x, y) => sum(Array.from(bc.get(y).values())) - sum(Array.from(bc.get(x).values())));
     legend($('#c-coach-l'), COACH.map((s) => [s.color, s.label]));
     hbars($('#c-coach'), { cats: coaches, series: COACH, value: (c, k) => bc.get(c).get(k) || 0, fmtVal: int, animId: 'c-coach', aria: 'Current clients by coach' });
+    satisfaction(P);
     const RG = [{ key: 'raise', label: 'Raise', color: S[2] }, { key: 'no raise', label: 'No raise', color: S[3] }, { key: 'finished, no wrap-up', label: 'Finished, no wrap-up doc', color: cssv('muted-mark') }, { key: 'on hold', label: 'On hold under 6 months', color: S[1] }, { key: 'still working', label: 'Still working with a coach', color: S[0] }];
     const coh = d3.rollup(R.opp.filter((r) => raiseGroup(r)), (v) => v.length, (r) => r.signed_date.slice(0, 4), (r) => raiseGroup(r));
     const years = Array.from(coh.keys()).sort().reverse();
@@ -910,7 +955,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   const status = $('#status'), btn = $('#refresh');
   let loading = false;
   // Saved copy of the last numbers, so the page opens instantly. Only used with the same access key.
-  const CACHE = 'vd-cache-v3';
+  const CACHE = 'vd-cache-v4';
   const fp = (k) => { let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return h.toString(36); };
   const whenTxt = (iso) => { const d = new Date(iso), now = new Date(); const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t; };
   const shortWhen = (iso) => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
