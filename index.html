@@ -87,6 +87,11 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 .vd-chart .vd-val { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .vd-chart .vd-latest { fill: var(--fg); font-size: 11px; font-weight: 700; font-family: inherit; }
 .vd-fun { font-size: 12px; }
+.vd-av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 7px; display: inline-block; }
+.vd-av-i { width: 20px; height: 20px; border-radius: 50%; vertical-align: middle; margin-right: 7px; display: inline-flex; align-items: center; justify-content: center; background: var(--gold); color: var(--navy); font-size: 9px; font-weight: 800; }
+.vd-title { display: flex; align-items: center; }
+.vd-brand .vd-title .vd-av, .vd-title .vd-av-i { display: inline-block; width: 26px; height: 26px; margin-right: 8px; font-size: 11px; }
+.vd-title .vd-av-i { display: inline-flex; }
 .vd-ins { margin: 8px 0 2px; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; color: var(--fg); background: color-mix(in srgb, var(--gold) 12%, transparent); border-left: 3px solid var(--gold); border-radius: 4px; }
 .vd-ins:empty { display: none; }
 #l-callt-w[hidden], #l-calls[hidden] { display: none; }
@@ -308,6 +313,17 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   const pct = (v) => (v == null || isNaN(v)) ? '—' : d3.format('.1f')(v) + '%';
   const pct0 = (v) => (v == null || isNaN(v)) ? '—' : d3.format('.0%')(v);
   const sum = (a, f) => d3.sum(a, f);
+  let AV = {};
+  const COACH_NAMES = ['Annie', 'Andrew', 'Pierre', 'Tommy', 'Colin'];
+  const isCoach = (c) => COACH_NAMES.includes(c);
+  function avatarEl(name) { if (AV[name]) { const i = document.createElement('img'); i.className = 'vd-av'; i.src = AV[name]; i.alt = ''; return i; } const s = document.createElement('span'); s.className = 'vd-av-i'; s.textContent = name.slice(0, 1); s.setAttribute('aria-hidden', 'true'); return s; }
+  let AVN = 0;
+  function avatarSvg(g, name, x, y, size) {
+    if (AV[name]) { const id = 'vdav' + (++AVN); g.append('clipPath').attr('id', id).append('circle').attr('cx', x + size / 2).attr('cy', y + size / 2).attr('r', size / 2);
+      g.append('image').attr('href', AV[name]).attr('x', x).attr('y', y).attr('width', size).attr('height', size).attr('clip-path', 'url(#' + id + ')').attr('preserveAspectRatio', 'xMidYMid slice'); return; }
+    g.append('circle').attr('cx', x + size / 2).attr('cy', y + size / 2).attr('r', size / 2).style('fill', 'var(--gold)');
+    g.append('text').attr('x', x + size / 2).attr('y', y + size / 2).attr('dy', '0.35em').attr('text-anchor', 'middle').style('fill', 'var(--navy)').style('font-size', '10px').style('font-weight', 800).style('font-family', 'inherit').text(name.slice(0, 1));
+  }
 
   // ---------- dates (Pacific, as strings YYYY-MM-DD) ----------
   let TODAY = null;
@@ -459,7 +475,8 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     if (!el.offsetParent) { el.replaceChildren(); return; }
     el.replaceChildren();
     const anim = o.animId ? animOnce(o.animId) : false;
-    const W = Math.max(240, el.clientWidth), rowH = o.rowH || 25, m = { t: 2, r: 6, b: 2 };
+    const av = (o.cats || []).some(isCoach) ? 22 : 0;
+    const W = Math.max(240, el.clientWidth), rowH = o.rowH || (av ? 30 : 25), m = { t: 2, r: 6, b: 2 };
     const cats = o.cats, series = o.series, H = m.t + m.b + Math.max(1, cats.length) * rowH;
     if (!cats.length) return msg(el, o.empty || 'Nothing in this period.');
     const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria).attr('height', H);
@@ -471,7 +488,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     probe.remove(); mL = Math.min(mL, W * 0.4);
     svg.attr('viewBox', `0 0 ${W} ${H}`);
     const maxV = d3.max(cats, (c) => sum(series, (s) => Math.max(0, o.value(c, s.key)))) || 1;
-    const x = d3.scaleLinear().domain([0, maxV]).range([mL + 8, W - m.r - mR - 8]);
+    const x = d3.scaleLinear().domain([0, maxV]).range([mL + 8 + (av ? av + 6 : 0), W - m.r - mR - 8]);
     const y = d3.scaleBand().domain(cats).range([m.t, H - m.b]).paddingInner(0.3);
     const tp = tip(el);
     const rows = [];
@@ -479,6 +496,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
       const g = svg.append('g'); rows.push(g);
       g.append('rect').attr('x', x(0)).attr('width', x.range()[1] - x(0)).attr('y', y(c)).attr('height', y.bandwidth()).attr('rx', 4).style('fill', 'var(--track)').style('opacity', o.track === false ? 0 : 0.6);
       g.append('text').attr('class', 'vd-axis-label').attr('x', mL).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(lab(c));
+      if (av && isCoach(c)) avatarSvg(g, c, mL + 6, y(c) + y.bandwidth() / 2 - av / 2, av);
       let p = 0; const segs = series.map((s) => ({ s, v: Math.max(0, o.value(c, s.key)) })).filter((d) => d.v);
       segs.forEach((d, i) => {
         const x0 = x(p) + (p > 0 ? 1 : 0), x1 = Math.max(x0 + 1, x(p + d.v));
@@ -621,7 +639,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 
   let RA = null, COACH_F = 'all';
   try { COACH_F = localStorage.getItem('vd-coach') || 'all'; } catch (e) {}
-  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); RA = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly'), fb: opt('fb') }; TODAY = D.today; applyCoach(); }
+  function prepare() { const opt = (t) => (D.rows[t] ? toObjs(D.rows[t]) : []); AV = D.avatars || {}; RA = { opp: toObjs(D.rows.opp), tx: toObjs(D.rows.tx), inv: toObjs(D.rows.inv), wu: toObjs(D.rows.wu), li: opt('li_monthly'), fb: opt('fb') }; TODAY = D.today; applyCoach(); }
   // One coach: leads by assigned coach, payments and open invoices by commission coach, wrap-ups by the wrap-up's coach, LinkedIn by coach.
   function applyCoach() {
     if (!RA) return;
@@ -660,8 +678,8 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     const n = document.createElement('span'); n.className = 'vd-num' + (String(o.value).length > 10 ? ' vd-num-long' : ''); n.textContent = o.value;
     const note = document.createElement('p'); note.className = 'vd-note';
     if (o.delta != null) {
-      const s = document.createElement('span'); const up = o.delta >= 0; s.className = up ? 'vd-up' : 'vd-down';
-      s.textContent = (up ? '▲ ' : '▼ ') + o.deltaText; note.append(s, document.createTextNode(' ' + o.vs));
+      const s = document.createElement('span'); const up = o.delta > 0, flat = Math.abs(o.delta) < 1e-9; s.className = flat ? '' : up ? 'vd-up' : 'vd-down';
+      s.textContent = flat ? 'Same as' : (up ? '▲ ' : '▼ ') + o.deltaText; note.append(s, document.createTextNode(' ' + (flat ? o.vs.replace(/^vs /, '') : o.vs)));
     } else note.textContent = o.note || '';
     c.append(l, n, note);
     if (o.spark) { const sp = document.createElement('div'); sp.className = 'vd-spark'; sp.title = TILE_SPARK_TITLE; c.appendChild(sp); parent.appendChild(c); sparkline(sp, o.spark, o.sparkColor || S[0]); }
@@ -835,7 +853,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     if (COACH_F === 'all' && scored.length) {
       const by = d3.groups(scored, (r) => r.coach).sort((x, y) => y[1].length - x[1].length);
       const tb = mk('table'); const hr = mk('tr'); ['Coach', 'Answers', 'With the coach', 'Value', 'Overall'].forEach((h) => hr.append(mk('th', null, h))); tb.append(hr);
-      by.forEach(([c, rows]) => { const tr = mk('tr'); [c, int(rows.length), f1(avg('coach_score', rows)), f1(avg('value_score', rows)), f1(avg('overall_score', rows))].forEach((v) => tr.append(mk('td', null, v))); tb.append(tr); });
+      by.forEach(([c, rows]) => { const tr = mk('tr'); [c, int(rows.length), f1(avg('coach_score', rows)), f1(avg('value_score', rows)), f1(avg('overall_score', rows))].forEach((v, i) => { const td = mk('td', null, v); if (i === 0 && isCoach(c)) td.prepend(avatarEl(c)); tr.append(td); }); tb.append(tr); });
       box.append(tb);
     }
     el.append(box);
@@ -956,7 +974,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     if (!D) return;
     applyCoach();
     const cs = $('#coach'); if (cs) { cs.value = COACH_F; cs.classList.toggle('vd-on', COACH_F !== 'all'); }
-    $('.vd-title').textContent = COACH_F === 'all' ? 'Live Dashboard' : 'Live Dashboard · ' + COACH_F;
+    { const t = $('.vd-title'); if (COACH_F === 'all') t.textContent = 'Live Dashboard'; else t.replaceChildren(avatarEl(COACH_F), document.createTextNode('Live Dashboard · ' + COACH_F)); }
     const P = periodOf(PERIOD);
     document.body.classList.toggle('vd-past', !!P.picked && P.month !== TODAY.slice(0, 7));
     renderTiles(P);
