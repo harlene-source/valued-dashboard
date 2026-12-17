@@ -87,7 +87,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 .vd-chart .vd-val { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .vd-chart .vd-latest { fill: var(--fg); font-size: 11px; font-weight: 700; font-family: inherit; }
 .vd-fun { font-size: 12px; }
-.vd-sat { font-size: 12px; max-width: 820px; }
+.vd-sat { font-size: 12px; }
 .vd-sat-s { margin: 4px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .vd-sat-s b { color: var(--fg); }
 .vd-sat-r { display: grid; grid-template-columns: 170px minmax(0, 1fr) 52px; align-items: center; gap: 8px; margin: 6px 0; }
@@ -128,7 +128,8 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 .vd-tip .vd-tip-r span:last-child { margin-left: auto; padding-left: 14px; color: var(--fg); font-weight: 600; }
 .vd-mults { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; margin-top: 8px; }
 .vd-mult h4 { margin: 0; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
-.vd-mult h4 span { color: var(--muted); font-weight: 500; }
+.vd-mult h4 span { color: var(--muted); font-weight: 500; white-space: nowrap; flex: none; }
+.vd-mult h4 b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vd-rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 8px; }
 .vd-ring { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .vd-ring svg { display: block; overflow: visible; }
@@ -229,8 +230,10 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
       <div class="vd-card"><h3>Wrap-ups</h3><p class="vd-sub" id="c-wraps-s">—</p><div class="vd-chart" id="c-wraps"></div><ul class="vd-legend" id="c-wraps-l"></ul></div>
       <div class="vd-card"><h3>Average year-1 raise</h3><p class="vd-sub" id="c-raise-s">—</p><div class="vd-chart" id="c-raise"></div></div>
       <div class="vd-card"><h3>Wrap-ups by seniority</h3><p class="vd-sub"><span class="p-name">—</span>, with average raise.</p><div class="vd-chart vd-auto" id="c-sen"></div></div>
-      <div class="vd-card" style="grid-column: 1 / -1"><h3>Client satisfaction (end-of-service survey)</h3><p class="vd-sub" id="c-sat-s">—</p><div class="vd-chart vd-auto" id="c-sat"></div></div>
-      <div class="vd-card" style="grid-column: 1 / -1"><h3>Raise rate by the year clients signed</h3><p class="vd-sub" id="c-cohort-s">Every signed client, by what happened to them. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-cohort"></div><ul class="vd-legend" id="c-cohort-l"></ul></div>
+    </div>
+    <div class="vd-grid2" style="margin-top:10px">
+      <div class="vd-card"><h3>Client satisfaction (end-of-service survey)</h3><p class="vd-sub" id="c-sat-s">—</p><div class="vd-chart vd-auto" id="c-sat"></div></div>
+      <div class="vd-card"><h3>Raise rate by the year clients signed</h3><p class="vd-sub" id="c-cohort-s">Every signed client, by what happened to them. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-cohort"></div><ul class="vd-legend" id="c-cohort-l"></ul></div>
     </div>
   </section>
 
@@ -552,7 +555,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     el.replaceChildren();
     items.forEach((it) => {
       const box = document.createElement('div'); box.className = 'vd-mult';
-      const h = document.createElement('h4'); const t = document.createElement('b'); t.textContent = it.title; const v = document.createElement('span'); v.textContent = it.note; h.append(t, v);
+      const h = document.createElement('h4'); const t = document.createElement('b'); t.textContent = it.title; t.title = it.title; const v = document.createElement('span'); v.textContent = it.note; h.append(t, v);
       const c = document.createElement('div'); c.className = 'vd-chart'; c.style.minHeight = '70px';
       box.append(h, c); el.appendChild(box);
       columns(c, { cats: it.cats, series: [{ key: 'v', label: it.title, color: it.color }], value: it.value, height: 70, noAxis: true, noXAxis: true, fmtVal: it.fmtVal, fmtTip: it.fmtTip || monthName, aria: it.title + ' per month', animId: it.animId });
