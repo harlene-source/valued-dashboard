@@ -74,7 +74,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 .vd-tile.vd-money::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--gold); }
 .vd-up { color: var(--good); font-weight: 700; }
 .vd-down { color: var(--bad); font-weight: 700; }
-.vd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 10px; }
+.vd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
 .vd-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 10px; }
 .vd-card h3 { font-size: 13px; font-weight: 700; margin: 0; }
 .vd-sub { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
@@ -87,6 +87,9 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 .vd-chart .vd-val { fill: var(--fg); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .vd-chart .vd-latest { fill: var(--fg); font-size: 11px; font-weight: 700; font-family: inherit; }
 .vd-fun { font-size: 12px; }
+.vd-ins { margin: 8px 0 2px; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; color: var(--fg); background: color-mix(in srgb, var(--gold) 12%, transparent); border-left: 3px solid var(--gold); border-radius: 4px; }
+.vd-ins:empty { display: none; }
+#l-callt-w[hidden], #l-calls[hidden] { display: none; }
 .vd-sat { font-size: 12px; }
 .vd-sat-s { margin: 4px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .vd-sat-s b { color: var(--fg); }
@@ -181,59 +184,67 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     <button type="button" role="tab" data-t="payments" aria-selected="false">Payments</button>
     <button type="button" role="tab" data-t="clients" aria-selected="false">Clients &amp; results</button>
     <button type="button" role="tab" data-t="linkedin" aria-selected="false">LinkedIn</button>
+    <button type="button" role="tab" data-t="appendix" aria-selected="false">Appendix</button>
   </nav>
 
   <section data-tab="overview">
     <div class="vd-grid">
-      <div class="vd-card"><h3>New leads and clients signed</h3><p class="vd-sub" id="o-leads-s">—</p><div class="vd-chart" id="o-leads"></div><ul class="vd-legend" id="o-leads-l"></ul></div>
-      <div class="vd-card"><h3>Payments received</h3><p class="vd-sub" id="o-pay-s">—</p><div class="vd-chart" id="o-pay"></div><ul class="vd-legend" id="o-pay-l"></ul></div>
-      <div class="vd-card"><div class="vd-card-head"><h3>Sales funnel</h3><div class="vd-mini" role="group" aria-label="What the funnel counts" id="fun-mode"><button type="button" data-f="cohort" aria-pressed="true">This period's leads</button><button type="button" data-f="activity" aria-pressed="false">Everything that happened</button></div></div><p class="vd-sub" id="o-funnel-s">—</p><div class="vd-chart vd-auto" id="o-funnel"></div></div>
+      <div class="vd-card"><h3>New leads and clients signed</h3><p class="vd-sub" id="o-leads-s">—</p><p class="vd-ins" id="o-leads-i"></p><div class="vd-chart" id="o-leads"></div><ul class="vd-legend" id="o-leads-l"></ul></div>
+      <div class="vd-card"><h3>Payments received</h3><p class="vd-sub" id="o-pay-s">—</p><p class="vd-ins" id="o-pay-i"></p><div class="vd-chart" id="o-pay"></div><ul class="vd-legend" id="o-pay-l"></ul></div>
+      <div class="vd-card"><div class="vd-card-head"><h3>Sales funnel</h3><div class="vd-mini" role="group" aria-label="What the funnel counts" id="fun-mode"><button type="button" data-f="cohort" aria-pressed="true">This period's leads</button><button type="button" data-f="activity" aria-pressed="false">Everything that happened</button></div></div><p class="vd-sub" id="o-funnel-s">—</p><p class="vd-ins" id="o-funnel-i"></p><div class="vd-chart vd-auto" id="o-funnel"></div></div>
     </div>
-    <div class="vd-grid" style="margin-top:10px">
-      <div class="vd-card"><h3>Key rates</h3><p class="vd-sub"><span class="p-name">—</span>.</p><div class="vd-rings" id="o-rings"></div></div>
-      <div class="vd-card vd-now" style="grid-column: span 2"><h3>Opportunities by stage, right now</h3><p class="vd-sub">Today's snapshot, so it doesn't change with the period. Client stages in blue; duplicates and tests left out.</p><div class="vd-chart vd-auto" id="o-stages"></div></div>
+    <div style="margin-top:10px">
+      <div class="vd-card"><h3>Lead sources</h3><p class="vd-sub"><span class="p-name">—</span>: new leads and how many became clients.</p><p class="vd-ins" id="l-src-i"></p><div class="vd-chart vd-auto" id="l-src"></div><ul class="vd-legend" id="l-src-l"></ul></div>
     </div>
   </section>
 
   <section data-tab="leads" hidden>
-    <div class="vd-grid">
-      <div class="vd-card"><h3 id="l-cum-t">New leads, day by day</h3><p class="vd-sub" id="l-cum-s">Running total through the month.</p><div class="vd-chart" id="l-cum"></div><ul class="vd-legend" id="l-cum-l"></ul></div>
-      <div class="vd-card"><h3>Where they are now</h3><p class="vd-sub"><span class="p-name">—</span>: leads by their current stage.</p><div class="vd-chart vd-auto" id="l-status"></div></div>
-      <div class="vd-card"><h3>Lead sources</h3><p class="vd-sub"><span class="p-name">—</span>: new leads and how many became clients.</p><div class="vd-chart vd-auto" id="l-src"></div><ul class="vd-legend" id="l-src-l"></ul></div>
+    <div class="vd-grid2">
+      <div class="vd-card"><h3 id="l-cum-t">New leads, day by day</h3><p class="vd-sub" id="l-cum-s">Running total through the month.</p><p class="vd-ins" id="l-cum-i"></p><div class="vd-chart" id="l-cum"></div><ul class="vd-legend" id="l-cum-l"></ul></div>
+      <div class="vd-card"><div class="vd-card-head"><h3>Sales calls with new leads</h3><div class="vd-mini" role="group" aria-label="Show sales calls" id="calls-mode"><button type="button" data-c="coach" aria-pressed="true">By coach</button><button type="button" data-c="time" aria-pressed="false">Over time</button></div></div><p class="vd-sub" id="l-calls-s">—</p><p class="vd-ins" id="l-calls-i"></p><div class="vd-chart vd-auto" id="l-calls"></div><div id="l-callt-w" hidden><p class="vd-sub" id="l-callt-s">—</p><div class="vd-chart" id="l-callt"></div><ul class="vd-legend" id="l-callt-l"></ul></div></div>
     </div>
-    <div class="vd-grid2" style="margin-top:10px">
-      <div class="vd-card"><h3>Sales calls with new leads, by coach</h3><p class="vd-sub" id="l-calls-s">—</p><div class="vd-chart vd-auto" id="l-calls"></div></div>
-      <div class="vd-card"><h3>Sales calls with new leads over time</h3><p class="vd-sub" id="l-callt-s">—</p><div class="vd-chart" id="l-callt"></div><ul class="vd-legend" id="l-callt-l"></ul></div>
-    </div>
-    <div class="vd-card" style="margin-top:10px"><h3>Lead trend per source</h3><p class="vd-sub" id="l-mults-s">—</p><div class="vd-mults" id="l-mults"></div></div>
   </section>
 
   <section data-tab="payments" hidden>
-    <div class="vd-grid">
-      <div class="vd-card"><h3 id="p-cum-t">Payments received, day by day</h3><p class="vd-sub" id="p-cum-s">Running total through the month, net of refunds.</p><div class="vd-chart" id="p-cum"></div><ul class="vd-legend" id="p-cum-l"></ul></div>
-      <div class="vd-card"><h3>Payments by type</h3><p class="vd-sub"><span class="p-name">—</span>, net of refunds.</p><div class="vd-chart vd-auto" id="p-type"></div></div>
-      <div class="vd-card vd-now"><h3>Still to collect, by when it's due</h3><p class="vd-sub">Open invoices right now, so it doesn't change with the period.</p><div class="vd-chart vd-auto" id="p-recv"></div><ul class="vd-legend" id="p-recv-l"></ul></div>
+    <div class="vd-grid2">
+      <div class="vd-card"><h3 id="p-cum-t">Payments received, day by day</h3><p class="vd-sub" id="p-cum-s">Running total through the month, net of refunds.</p><p class="vd-ins" id="p-cum-i"></p><div class="vd-chart" id="p-cum"></div><ul class="vd-legend" id="p-cum-l"></ul></div>
+      <div class="vd-card vd-now"><h3>Still to collect, by when it's due</h3><p class="vd-sub">Open invoices, right now.</p><p class="vd-ins" id="p-recv-i"></p><div class="vd-chart vd-auto" id="p-recv"></div><ul class="vd-legend" id="p-recv-l"></ul></div>
     </div>
-    <div class="vd-grid2" style="margin-top:10px">
-      <div class="vd-card"><h3>Payments received, by type</h3><p class="vd-sub" id="p-month-s">—</p><div class="vd-chart" id="p-month"></div><ul class="vd-legend" id="p-month-l"></ul></div>
-      <div class="vd-card"><h3>Trend per payment type</h3><p class="vd-sub" id="p-mults-s">—</p><div class="vd-mults" id="p-mults"></div></div>
+    <div style="margin-top:10px">
+      <div class="vd-card"><h3>Payments received, by type</h3><p class="vd-sub" id="p-month-s">—</p><p class="vd-ins" id="p-month-i"></p><div class="vd-chart" id="p-month"></div><ul class="vd-legend" id="p-month-l"></ul></div>
     </div>
   </section>
 
   <section data-tab="clients" hidden>
-    <div class="vd-grid">
-      <div class="vd-card vd-now"><h3>Clients by status, right now</h3><p class="vd-sub">Every signed client, today. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-status"></div></div>
-      <div class="vd-card vd-now"><h3>Current clients by coach</h3><p class="vd-sub">Onboarding, active, on hold or wrapping up, today. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-coach"></div><ul class="vd-legend" id="c-coach-l"></ul></div>
-      <div class="vd-card"><h3>Clients signed by coach</h3><p class="vd-sub"><span class="p-name">—</span>, by assigned coach.</p><div class="vd-chart vd-auto" id="c-signed"></div></div>
+    <div class="vd-grid2">
+      <div class="vd-card"><h3>Raise rate by the year clients signed</h3><p class="vd-sub" id="c-cohort-s">Every signed client, by what happened to them. Doesn't change with the period.</p><p class="vd-ins" id="c-cohort-i"></p><div class="vd-chart vd-auto" id="c-cohort"></div><ul class="vd-legend" id="c-cohort-l"></ul></div>
+      <div class="vd-card"><h3>Client satisfaction (end-of-service survey)</h3><p class="vd-sub" id="c-sat-s">—</p><p class="vd-ins" id="c-sat-i"></p><div class="vd-chart vd-auto" id="c-sat"></div></div>
     </div>
     <div class="vd-grid" style="margin-top:10px">
-      <div class="vd-card"><h3>Wrap-ups</h3><p class="vd-sub" id="c-wraps-s">—</p><div class="vd-chart" id="c-wraps"></div><ul class="vd-legend" id="c-wraps-l"></ul></div>
+      <div class="vd-card"><h3>Wrap-ups</h3><p class="vd-sub" id="c-wraps-s">—</p><p class="vd-ins" id="c-wraps-i"></p><div class="vd-chart" id="c-wraps"></div><ul class="vd-legend" id="c-wraps-l"></ul></div>
+      <div class="vd-card vd-now"><h3>Current clients by coach</h3><p class="vd-sub">Onboarding, active, on hold or wrapping up, right now.</p><p class="vd-ins" id="c-coach-i"></p><div class="vd-chart vd-auto" id="c-coach"></div><ul class="vd-legend" id="c-coach-l"></ul></div>
+      <div class="vd-card"><h3>Clients signed by coach</h3><p class="vd-sub"><span class="p-name">—</span>, by assigned coach.</p><p class="vd-ins" id="c-signed-i"></p><div class="vd-chart vd-auto" id="c-signed"></div></div>
+    </div>
+  </section>
+
+  <section data-tab="appendix" hidden>
+    <p class="vd-sub" style="margin:0 0 10px">Supporting breakdowns moved off the main tabs. They follow the period and coach menu like everything else.</p>
+    <div class="vd-grid">
+      <div class="vd-card"><h3>Key rates</h3><p class="vd-sub"><span class="p-name">—</span>.</p><div class="vd-rings" id="o-rings"></div></div>
+      <div class="vd-card"><h3>Where they are now</h3><p class="vd-sub"><span class="p-name">—</span>: leads by their current stage.</p><div class="vd-chart vd-auto" id="l-status"></div></div>
+      <div class="vd-card"><h3>Payments by type</h3><p class="vd-sub"><span class="p-name">—</span>, net of refunds.</p><div class="vd-chart vd-auto" id="p-type"></div></div>
+    </div>
+    <div class="vd-grid" style="margin-top:10px">
+      <div class="vd-card vd-now"><h3>Clients by status, right now</h3><p class="vd-sub">Every signed client, today. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-status"></div></div>
       <div class="vd-card"><h3>Average year-1 raise</h3><p class="vd-sub" id="c-raise-s">—</p><div class="vd-chart" id="c-raise"></div></div>
       <div class="vd-card"><h3>Wrap-ups by seniority</h3><p class="vd-sub"><span class="p-name">—</span>, with average raise.</p><div class="vd-chart vd-auto" id="c-sen"></div></div>
     </div>
     <div class="vd-grid2" style="margin-top:10px">
-      <div class="vd-card"><h3>Client satisfaction (end-of-service survey)</h3><p class="vd-sub" id="c-sat-s">—</p><div class="vd-chart vd-auto" id="c-sat"></div></div>
-      <div class="vd-card"><h3>Raise rate by the year clients signed</h3><p class="vd-sub" id="c-cohort-s">Every signed client, by what happened to them. Doesn't change with the period.</p><div class="vd-chart vd-auto" id="c-cohort"></div><ul class="vd-legend" id="c-cohort-l"></ul></div>
+      <div class="vd-card vd-now"><h3>Opportunities by stage, right now</h3><p class="vd-sub">Today's snapshot, so it doesn't change with the period. Client stages in blue; duplicates and tests left out.</p><div class="vd-chart vd-auto" id="o-stages"></div></div>
+      <div class="vd-card"><h3>Trend per payment type</h3><p class="vd-sub" id="p-mults-s">—</p><div class="vd-mults" id="p-mults"></div></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="vd-card" style="margin-top:10px"><h3>Lead trend per source</h3><p class="vd-sub" id="l-mults-s">—</p><div class="vd-mults" id="l-mults"></div></div>
     </div>
   </section>
 
@@ -241,7 +252,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     <div class="vd-card vd-li-note" id="li-note"></div>
     <div class="vd-tiles vd-li-tiles" id="li-tiles" style="margin-top:10px"></div>
     <div class="vd-grid2 vd-li-charts" style="margin-top:10px">
-      <div class="vd-card"><h3>Impressions per month</h3><p class="vd-sub"><span class="li-range">—</span>. How many times Annie's and Colin's LinkedIn content was seen.</p><div class="vd-chart" id="li-imp"></div><ul class="vd-legend" id="li-imp-l"></ul></div>
+      <div class="vd-card"><h3>Impressions per month</h3><p class="vd-sub"><span class="li-range">—</span>. How many times Annie's and Colin's LinkedIn content was seen.</p><p class="vd-ins" id="li-i"></p><div class="vd-chart" id="li-imp"></div><ul class="vd-legend" id="li-imp-l"></ul></div>
       <div class="vd-card"><h3>New followers per month</h3><p class="vd-sub"><span class="li-range">—</span>. Followers gained each month.</p><div class="vd-chart" id="li-fol"></div><ul class="vd-legend" id="li-fol-l"></ul></div>
     </div>
     <div class="vd-grid2 vd-li-charts" style="margin-top:10px">
@@ -347,6 +358,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
 
   // ---------- charts ----------
   function columns(el, o) {
+    if (!el.offsetParent) { el.replaceChildren(); return; }
     el.replaceChildren();
     const anim = o.animId ? animOnce(o.animId) : false;
     const W = Math.max(240, el.clientWidth), H = o.height || 200;
@@ -444,6 +456,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     if (bars.length) requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(([b, w]) => { b.style.width = w; })));
   }
   function hbars(el, o) {
+    if (!el.offsetParent) { el.replaceChildren(); return; }
     el.replaceChildren();
     const anim = o.animId ? animOnce(o.animId) : false;
     const W = Math.max(240, el.clientWidth), rowH = o.rowH || 25, m = { t: 2, r: 6, b: 2 };
@@ -483,6 +496,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   }
 
   function cumLines(el, o) {
+    if (!el.offsetParent) { el.replaceChildren(); return; }
     el.replaceChildren();
     const anim = o.animId ? animOnce(o.animId) : false;
     const W = Math.max(240, el.clientWidth), H = o.height || 200;
@@ -577,7 +591,7 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   const TIMING = ['Past due', 'Due in 30 days', 'Due later', 'No due date'];
   const COACH = [{ key: 'Onboarding', label: 'Onboarding', color: S[2] }, { key: 'Active Client', label: 'Active', color: S[0] }, { key: 'On Hold', label: 'On hold', color: S[1] }, { key: 'Wrapping Up', label: 'Wrapping up', color: S[3] }];
   const funnelStep = (f) => { const n = parseInt(f, 10); return isNaN(n) ? 1 : n; };
-  let FUNNEL_MODE = 'cohort';
+  let FUNNEL_MODE = 'cohort', CALLS_MODE = 'coach';
   try { FUNNEL_MODE = localStorage.getItem('vd-funnel') || 'cohort'; } catch (e) {}
   function funnelSteps(P, mode) {
     const labels = ['New leads', 'Had the call', 'Got a contract', 'Signed', 'Paid'];
@@ -750,6 +764,8 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     hbars($('#l-src'), { cats: Array.from(srcRows.keys()), series: [{ key: 'won', label: 'Became clients', color: S[2] }, { key: 'rest', label: 'Not (yet) clients', color: S[0] }], value: (c, k) => { const v = srcRows.get(c); return k === 'won' ? v.won : v.leads - v.won; }, fmtVal: int, animId: 'l-src', fmtLabel: (c) => { const v = srcRows.get(c); return int(v.leads) + (v.won ? ' · ' + int(v.won) + ' won' : ''); }, aria: 'Leads by source and how many became clients' });
     // Sales calls with new leads: each lead's first sales call that was held, by the coach who ran it
     const CALLC = ['Annie', 'Andrew', 'Pierre', 'Tommy', 'Colin'];
+    $$('#calls-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === CALLS_MODE)));
+    $('#l-calls').hidden = CALLS_MODE !== 'coach'; $('#l-callt-w').hidden = CALLS_MODE !== 'time';
     const calls = (COACH_F === 'all' ? RA.opp : RA.opp.filter((r) => r.call_coach === COACH_F)).filter((r) => r.call_date);
     const cIn = calls.filter((r) => inRange(r.call_date, P.from, P.to)), cCmp = P.cmpFrom ? calls.filter((r) => inRange(r.call_date, P.cmpFrom, P.cmpTo)) : null;
     const byC = countBy(cIn, (r) => r.call_coach || 'Unknown'), byCmp = cCmp ? countBy(cCmp, (r) => r.call_coach || 'Unknown') : null;
@@ -899,6 +915,9 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
       tile(tl, Object.assign(base, { value: int(now), vs, note: 'Annie ' + int(tot(pm, f, 'Annie')) + ' · Colin ' + int(tot(pm, f, 'Colin')) }, deltaInfo(now, then, int)));
     });
 
+    { const ci = (f) => tot(pm, f), ch = (a, b) => (b ? (a >= b ? 'up ' : 'down ') + pct0(Math.abs(a - b) / b) : null);
+      const lead = LI.length > 1 ? (tot(pm, 'impressions', 'Colin') > tot(pm, 'impressions', 'Annie') ? 'Colin' : 'Annie') : null;
+      $('#li-i').textContent = pHas ? int(ci('impressions')) + ' impressions and ' + int(ci('followers')) + ' new followers' + (cHas ? ' (impressions ' + ch(ci('impressions'), tot(cm, 'impressions')) + ' on ' + (cm.length === 1 ? monthName(cm[0]) : P.cmpName) + ')' : '') + (lead ? '. ' + lead + '\'s posts were seen most.' : '.') : ''; }
     // Monthly charts: the period's months; a single month is shown with the 11 months before it
     const end = pm[pm.length - 1] > last ? last : pm[pm.length - 1];
     const months = P.picked ? pm.filter((m) => m >= first && m <= last) : pm.length >= 12 ? pm.filter((m) => m >= first && m <= last) : span(addMonths(end, -11), end).filter((m) => m >= first);
@@ -941,11 +960,89 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
     const P = periodOf(PERIOD);
     document.body.classList.toggle('vd-past', !!P.picked && P.month !== TODAY.slice(0, 7));
     renderTiles(P);
-    if (TAB === 'overview') renderOverview(P);
+    if (TAB === 'overview') { renderOverview(P); renderLeads(P); }
     if (TAB === 'leads') renderLeads(P);
     if (TAB === 'payments') renderPayments(P);
     if (TAB === 'clients') renderClients(P);
     if (TAB === 'linkedin') renderLinkedIn(P);
+    if (TAB === 'appendix') { renderOverview(P); renderLeads(P); renderPayments(P); renderClients(P); }
+    insights(P);
+  }
+
+
+  // One or two plain sentences per chart, worked out from the same numbers the chart shows.
+  function insights(P) {
+    const put = (id, t) => { const e = $('#' + id); if (e) e.textContent = t || ''; };
+    const has = !!P.cmpFrom;
+    const vsName = has ? (/^same /.test(P.cmpName) ? 'the ' + P.cmpName : P.cmpName) : '';
+    const chg = (a, b, more, fewer) => { if (!has || b == null || !b) return ''; const d = (a - b) / b; return Math.abs(d) < 0.005 ? 'about the same as ' + vsName : pct0(Math.abs(d)) + ' ' + (d > 0 ? more : fewer) + ' than ' + vsName; };
+    const list = (pairs) => pairs.map(([k, v], i) => i ? k + ' ' + v : k + ' ' + v).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    const signed = (rows) => rows.filter((r) => !!r.signed_date).length;
+    const ranked = (by, lead) => { const top = by.filter(([, v]) => v === by[0][1]); const rest = by.slice(top.length, top.length + 2);
+      const who = top.length > 1 ? top.slice(0, 3).map(([k]) => k).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' ' + lead : top[0][0] + ' ' + lead;
+      return who + ' (' + int(by[0][1]) + (top.length > 1 ? ' each' : '') + ')' + (rest.length ? ', then ' + rest.map(([k, v]) => k + ' (' + int(v) + ')').join(' and ') : '') + '.'; };
+    // Overview: leads
+    const L = leadsIn(P.from, P.to), LC = has ? leadsIn(P.cmpFrom, P.cmpTo) : null;
+    if (!L.length) put('o-leads-i', 'No new leads in this period.');
+    else {
+      let t = int(L.length) + ' new leads' + (has ? ', ' + chg(L.length, LC.length, 'more', 'fewer') : '') + '. ' + int(signed(L)) + ' of them have signed so far (' + pct0(signed(L) / L.length) + ')';
+      if (has && LC.length) t += ', compared with ' + int(signed(LC)) + ' of ' + int(LC.length) + ' (' + pct0(signed(LC) / LC.length) + ') for ' + vsName;
+      put('o-leads-i', t + '.');
+    }
+    // Overview: funnel
+    if (FUNNEL_MODE === 'activity') put('o-funnel-i', 'These are counts of what happened in the period, so they are not conversion rates. Switch to "This period\'s leads" to see how leads convert.');
+    else if (L.length) {
+      const st = funnelSteps(P, 'cohort'), held = st[1].n / st[0].n;
+      let t = pct0(held) + ' of these leads got to a call';
+      if (has && LC.length) { const hc = LC.filter((r) => funnelStep(r.funnel) >= 3).length / LC.length; t += Math.abs(held - hc) < 0.01 ? ', about the same as for ' + vsName : ', compared with ' + pct0(hc) + ' for ' + vsName; }
+      const drops = st.slice(1).map((x, i) => ({ i, rate: st[i].n ? x.n / st[i].n : 1 }));
+      const w = drops.reduce((a, b) => (b.rate < a.rate ? b : a));
+      const after = ['before the call', 'after the call', 'after the contract', 'after signing'][w.i];
+      put('o-funnel-i', t + '. The biggest drop is ' + after + ': ' + int(st[w.i + 1].n) + ' of ' + int(st[w.i].n) + (w.i === 2 ? ' signed.' : ' moved on.'));
+    } else put('o-funnel-i', '');
+    // Overview + payments: money in
+    const pay = payIn(P.from, P.to), payC = has ? payIn(P.cmpFrom, P.cmpTo) : null;
+    const tot = sum(pay, (r) => r.amount), totC = payC ? sum(payC, (r) => r.amount) : null;
+    const succ = sum(pay.filter((r) => r.type === 'Success Investment'), (r) => r.amount), init = sum(pay.filter((r) => r.type === 'Initial Investment'), (r) => r.amount);
+    put('o-pay-i', pay.length ? money0(tot) + ' came in' + (has && totC ? ', ' + chg(tot, totC, 'more', 'less') + ' (' + money0(totC) + ')' : '') + '. Success investments were ' + money0(succ) + ' of it.' : 'No payments in this period.');
+    put('p-cum-i', pay.length ? (has && totC ? money0(tot) + ' in the period, ' + money0(Math.abs(tot - totC)) + (tot >= totC ? ' ahead of ' : ' behind ') + vsName + ' (' + money0(totC) + ').' : money0(tot) + ' in the period, net of refunds.') : 'No payments in this period.');
+    put('p-month-i', tot > 0 ? 'Success investments were ' + pct0(succ / tot) + ' of the money in (' + money0(succ) + '), initial investments ' + money0(init) + '.' : '');
+    // Lead sources: biggest source in the period, best sign rate over the last 12 months (leads at least 30 days old)
+    if (L.length) {
+      const bySrc = d3.rollups(L, (v) => v.length, (r) => r.source).sort((a, b) => b[1] - a[1]);
+      const d0 = addMonths(TODAY.slice(0, 7), -12) + '-01', d30 = new Date(new Date(TODAY + 'T00:00:00Z') - 30 * 864e5).toISOString().slice(0, 10);
+      const yr = R.opp.filter((r) => inRange(r.lead_date, d0, d30) && r.source !== 'Not set' && r.source !== 'None');
+      const rates = d3.rollups(yr, (v) => ({ n: v.length, s: signed(v) }), (r) => r.source).filter(([, v]) => v.n >= 20).map(([k, v]) => [k, v.s / v.n]).sort((a, b) => b[1] - a[1]);
+      let t = bySrc[0][0] + ' brings the most leads (' + int(bySrc[0][1]) + ' of ' + int(L.length) + ').';
+      if (rates.length) { const best = rates[0], top = rates.find(([k]) => k === bySrc[0][0]); t += best[0] === bySrc[0][0] ? ' Over the last 12 months it also signs most often (' + pct0(best[1]) + ').' : ' Over the last 12 months, ' + best[0] + ' leads signed most often (' + pct0(best[1]) + ')' + (top ? ', compared with ' + pct0(top[1]) + ' for ' + top[0] : '') + '.'; }
+      put('l-src-i', t);
+    } else put('l-src-i', '');
+    // Leads: running total
+    put('l-cum-i', L.length ? int(L.length) + ' leads in the period' + (has && LC.length ? ', ' + int(Math.abs(L.length - LC.length)) + (L.length >= LC.length ? ' more than ' : ' fewer than ') + vsName + ' (' + int(LC.length) + ')' : '') + '.' : '');
+    // Leads: sales calls
+    const calls = (COACH_F === 'all' ? RA.opp : RA.opp.filter((r) => r.call_coach === COACH_F)).filter((r) => inRange(r.call_date, P.from, P.to));
+    if (!calls.length) put('l-calls-i', 'No first calls with new leads in this period.');
+    else if (COACH_F !== 'all') { const cc = has ? (RA.opp.filter((r) => r.call_coach === COACH_F && inRange(r.call_date, P.cmpFrom, P.cmpTo))).length : null; put('l-calls-i', COACH_F + ' ran ' + int(calls.length) + ' first calls with new leads' + (cc != null ? ', ' + chg(calls.length, cc, 'more', 'fewer') : '') + '.'); }
+    else { const by = d3.rollups(calls, (v) => v.length, (r) => r.call_coach || 'Unknown').sort((a, b) => b[1] - a[1]); put('l-calls-i', ranked(by, 'ran the most first calls')); }
+    // Payments: still to collect
+    const in30 = new Date(new Date(TODAY + 'T00:00:00Z').getTime() + 30 * 864e5).toISOString().slice(0, 10);
+    const due30 = sum(R.inv.filter((r) => r.due && r.due >= TODAY && r.due <= in30), (r) => r.unpaid), past = sum(R.inv.filter((r) => r.due && r.due < TODAY), (r) => r.unpaid), later = sum(R.inv.filter((r) => r.due && r.due > in30), (r) => r.unpaid);
+    put('p-recv-i', money0(due30) + ' is due in the next 30 days and ' + (past > 0.5 ? money0(past) + ' is past due' : 'nothing is past due') + '. ' + money0(later) + ' is due later.');
+    // Clients: raise rate by signing year
+    const yrs = d3.rollups(R.opp.filter((r) => raiseGroup(r)), (v) => v, (r) => r.signed_date.slice(0, 4)).sort((a, b) => a[0].localeCompare(b[0]));
+    const yrText = ([y, v]) => { const g = (k) => v.filter((r) => raiseGroup(r) === k).length; const fin = g('raise') + g('no raise') + g('finished, no wrap-up'); const open = g('still working') + g('on hold'); return fin ? y + ' signers: ' + pct0(g('raise') / fin) + ' got a raise out of ' + int(fin) + ' who finished' + (open ? ' (' + int(open) + ' still going)' : '') : null; };
+    put('c-cohort-i', yrs.slice(-2).map(yrText).filter(Boolean).join('. ') + (yrs.length ? '.' : ''));
+    // Clients: survey
+    const fb = R.fb.filter((r) => inRange(r.date, P.from, P.to)), sc = fb.filter((r) => r.overall_score != null), nw = wuIn(P.from, P.to).length;
+    put('c-sat-i', sc.length ? 'Average ' + d3.format('.1f')(d3.mean(sc, (r) => r.overall_score)) + ' out of 5 overall from ' + int(sc.length) + (sc.length === 1 ? ' answer' : ' answers') + (nw ? ', but only about 1 in ' + Math.max(1, Math.round(nw / fb.length)) + ' wrapped-up clients answers the survey' : '') + '.' : 'No survey answers in this period.');
+    // Clients: wrap-ups
+    const W = wuIn(P.from, P.to), Wp = W.filter((r) => r.pct != null);
+    put('c-wraps-i', W.length ? int(W.length) + ' wrap-ups, ' + int(W.filter((r) => r.pct > 0).length) + ' with a raise' + (Wp.length ? ', averaging ' + pct(d3.mean(Wp, (r) => r.pct)) + ' in year-1 total comp' : '') + (has ? ' (' + int(wuIn(P.cmpFrom, P.cmpTo).length) + ' in ' + vsName + ')' : '') + '.' : 'No wrap-ups in this period.');
+    // Clients: current clients and signings by coach
+    const cur = d3.rollups(R.opp.filter((r) => CURRENT.includes(r.stage)), (v) => v.length, (r) => r.coach).sort((a, b) => b[1] - a[1]);
+    put('c-coach-i', cur.length ? (cur.length === 1 ? cur[0][0] + ' has ' + int(cur[0][1]) + ' current clients.' : ranked(cur, 'has the most current clients').replace(/ and (\w+) has the most/, ' and $1 have the most')) : '');
+    const sg = d3.rollups(signedIn(P.from, P.to), (v) => v.length, (r) => r.coach).sort((a, b) => b[1] - a[1]);
+    put('c-signed-i', sg.length ? (sg.length === 1 ? sg[0][0] + ' signed ' + int(sg[0][1]) + '.' : ranked(sg, 'signed the most')) : 'No clients signed in this period.');
   }
 
   // ---------- controls ----------
@@ -956,13 +1053,14 @@ body.vd-syncing .vd-tile::after { content: ''; top: 9px; right: 9px; width: 7px;
   $('#month').addEventListener('change', (e) => { if (e.target.value) setPeriod(e.target.value); else showPeriod(); });
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t)));
   $('#coach').addEventListener('change', (e) => { COACH_F = e.target.value || 'all'; try { localStorage.setItem('vd-coach', COACH_F); } catch (er) {} render(); });
+  $$('#calls-mode button').forEach((b) => b.addEventListener('click', () => { CALLS_MODE = b.dataset.c; render(); }));
   $$('#fun-mode button').forEach((b) => b.addEventListener('click', () => { FUNNEL_MODE = b.dataset.f; try { localStorage.setItem('vd-funnel', FUNNEL_MODE); } catch (e) {} render(); }));
   $$('#theme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.th)));
 
   const status = $('#status'), btn = $('#refresh');
   let loading = false;
   // Saved copy of the last numbers, so the page opens instantly. Only used with the same access key.
-  const CACHE = 'vd-cache-v4';
+  const CACHE = 'vd-cache-v5';
   const fp = (k) => { let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return h.toString(36); };
   const whenTxt = (iso) => { const d = new Date(iso), now = new Date(); const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t; };
   const shortWhen = (iso) => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
